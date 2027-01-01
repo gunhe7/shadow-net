@@ -28,6 +28,7 @@ const pak = fs.readFileSync(path.join(OUT, 'shadow.pak')), seal = path.join(OUT,
 if (!fs.existsSync(seal) || fs.readFileSync(seal, 'utf8') !== line) fs.writeFileSync(seal, line);
 if (!(await build(['app']))) fail('컴파일하지 못했습니다');
 const exe = fs.readFileSync(path.join(OUT, 'SHADOW.net.exe'));
+if (!exe.includes(sha(pak))) fail('꾸러미의 지문이 프로그램에 들어 있지 않습니다');
 
 // 설치 파일: 프로그램 + 꾸러미 + 둘의 크기와 지문 (native/src/app/setup.cpp 가 읽는다)
 const tail = Buffer.alloc(88);

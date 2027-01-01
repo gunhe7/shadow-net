@@ -1,7 +1,7 @@
 // 시험장: 가짜 서버들(계정, 이름표, 게임 내려받기)을 이 컴퓨터에 띄우고 play.exe 를 시킨 대로 몇 개든 한꺼번에 돌린다. 진짜 서버에는 닿지 않는다
 //   node native/test/lab.mjs <결과 폴더> <크기=1440x880> <시킬 말 파일> [...]
 // 파일에 적는 것 (나머지는 drive.cpp): as <아이디> (로그인 화면을 거쳐 그 사람으로 들어간다), env <이름> <값>, {code:<아이디>} (그 사람의 복구 코드)
-//   had <게임> <계정> <버전> (그 계정으로 하던 게임이 이미 설치되어 있다. old = 게임에서만 쓰던 손님 계정. 끝에 id 를 붙이면 게임에서 SHADOW 아이디로 로그인해 둔 것), shop <slow=초당 바이트> <pak=크기> <spoil=망가뜨려 줄 파일> (저만의 가게)
+//   had <게임> <계정> <버전> (그 계정으로 하던 게임이 이미 설치되어 있다. old = 게임에서만 쓰던 손님 계정, none = 로그인하지 않고 단계 모드만 한 사람. 끝에 id 를 붙이면 게임에서 SHADOW 아이디로 로그인해 둔 것, 또 aside 를 붙이면 아이디가 없던 때 남긴 것까지 있다), shop <slow=초당 바이트> <pak=크기> <spoil=망가뜨려 줄 파일> (저만의 가게)
 //   --- (껐다가 그대로 다시 켠다), elsewhere <아이디> <새 비밀번호> (그 사이 다른 컴퓨터에서 비밀번호를 바꾼다)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -36,6 +36,7 @@ export async function people(at, docs) {
   // 게임에서만 쓰던 손님: 아이디가 없다
   const h = (s) => createHash('sha256').update(s).digest('hex'), code = 'QRSTUVWXYZ234567', made = await (await fetch(`${at}/accounts:signUp`, { method: 'POST', body: JSON.stringify({ email: `${h(`shadows-id:${code}`).slice(0, 24)}@players.shadows.invalid`, password: h(`shadows-key:${code}`).slice(0, 48) }) })).json();
   docs.set(`players/${made.localId}`, { name: '옛손님', tag: '77777', hidden: 1400, points: 1400, placed: 5, wins: 9, losses: 3, streak: 1, guard: false, peak: 1400, voids: 0, open: null, last: null, made: 1 }), docs.set('tags/77777', { uid: made.localId });
+  who.none = { name: '그림자1234', trial: 7 };
   who.old = { uid: made.localId, code, name: '옛손님', tag: '77777', refresh: made.refreshToken };
   return who;
 }
@@ -97,11 +98,14 @@ if (process.argv[1]?.endsWith('lab.mjs')) {
     const phases = [[]];
     let out = `==== ${name}\n`, own = null;
     for (const l of lines) {
-      const had = /^had (\S+) (\S+) (\S+)( id)?$/.exec(l), open = /^shop (.*)$/.exec(l);
+      const had = /^had (\S+) (\S+) (\S+)( id)?( aside)?$/.exec(l), open = /^shop (.*)$/.exec(l);
       if (had) { // 이미 설치되어 있던 것처럼 놓는다 (시험 폴더와 시험 등록에만)
         const [title, reg] = GAME[had[1]], to = path.join(home, 'Programs', title), a = who[had[2]], me = { uid: a.uid, code: a.code, refresh: a.refresh || '', tag: a.tag, ...(had[4] ? { id: a.id, login: a.login } : {}) };
         fs.mkdirSync(path.join(to, 'data'), { recursive: true }), fs.writeFileSync(path.join(to, `${title}.exe`), exe), fs.writeFileSync(path.join(to, 'game.pak'), '옛 꾸러미');
-        fs.writeFileSync(path.join(to, 'data/save.json'), JSON.stringify(had[1] === 'soul' ? { account: me, name: a.name, settings: { volume: 3 } } : { 'shadows-account': JSON.stringify(me), 'shadows-profile': JSON.stringify({ name: a.name }), 'shadows-settings': 'x' }));
+        const left = had[5] ? [{ uid: a.uid, code: a.code }] : null, save = JSON.stringify(had[1] === 'soul' ? { account: me, name: a.name, settings: { volume: 3 }, ...(left && { 'accounts-left': left }) } : { 'shadows-account': JSON.stringify(me), 'shadows-profile': JSON.stringify({ name: a.name, trial: a.trial || 0 }), 'shadows-settings': 'x', ...(left && { 'shadows-accounts-left': JSON.stringify(left) }) });
+        fs.writeFileSync(path.join(to, 'data/save.json'), save);
+        if (had[1] === 'shadows' && a.uid) fs.writeFileSync(path.join(to, 'data/save.json.old'), save); // SHADOWS 는 한 번 전의 것을 남긴다
+        if (left) fs.writeFileSync(path.join(to, `data/save-${a.uid.slice(0, 12)}.json`), save);
         for (const [k, v] of [['InstallLocation', to], ['DisplayVersion', had[3]]]) spawnSync('reg', ['add', `${key}\\${reg}`, '/v', k, '/d', v, '/f'], { stdio: 'ignore' });
       } else if (open) {
         const o = Object.fromEntries(open[1].split(' ').map((x) => x.split('='))), d = path.join(dir, `${name}-shop`);
@@ -119,7 +123,7 @@ if (process.argv[1]?.endsWith('lab.mjs')) {
     }
     for (const [g, [title]] of Object.entries(GAME)) { // 게임에 적힌 계정
       const d = path.join(home, 'Programs', title, 'data');
-      if (fs.existsSync(d)) for (const f of fs.readdirSync(d)) { const j = JSON.parse(fs.readFileSync(path.join(d, f), 'utf8')), a = g === 'soul' ? j.account : JSON.parse(j['shadows-account'] || '{}'), id = Object.keys(who).find((k) => who[k].uid === a?.uid && who[k].code === a?.code); out += `${title} ${f.replace(a?.uid?.slice(0, 12), '<uid>')}: ${id || '(새 계정)'} [${Object.keys(j)}]${a?.id ? ` 아이디 ${a.id}${a.login ? ', 로그인 표 있음' : ''}` : ''}\n`; }
+      if (fs.existsSync(d)) for (const f of fs.readdirSync(d)) { const j = JSON.parse(fs.readFileSync(path.join(d, f), 'utf8')), a = g === 'soul' ? j.account : JSON.parse(j['shadows-account'] || '{}'), id = a?.uid ? Object.keys(who).find((k) => who[k].uid === a.uid && who[k].code === a.code) : '(계정 없음)'; out += `${title} ${f.replace(a?.uid?.slice(0, 12), '<uid>')}: ${id || '(새 계정)'} [${Object.keys(j)}]${a?.id ? ` 아이디 ${a.id}${a.login ? ', 로그인 표 있음' : ''}` : ''}\n`; }
     }
     spawnSync('reg', ['delete', key, '/f'], { stdio: 'ignore' });
     if (own) out += `저만의 가게: ${own.hits.join(' | ')}\n`;

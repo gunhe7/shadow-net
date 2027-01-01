@@ -117,6 +117,7 @@ export async function play(id) {
   const k = N.kept(id);
   if (k && k.uid !== a.uid && k.code && !Cloud.known(k.uid)) { // 로그인한 적 없는 계정의 기록이 있다
     const shown = k.code.replace(/(.{4})(?=.)/g, '$1-');
+    App.reveal(); // 트레이에서 눌렀어도 묻는 말이 보이게
     const go = await ask({
       title: '게임에 다른 계정이 있습니다',
       body: `<p>이 컴퓨터의 ${s.g.name}에는 <b>${esc(k.name || '이름 없음')}${k.tag ? `#${esc(k.tag)}` : ''}</b> 계정이 이어져 있습니다. 계속하면 <b>${esc(a.name)}#${esc(a.tag)}</b> 계정으로 바꿔서 켭니다.</p>${k.id ? `<p>바꾸기 전의 계정은 아이디 <b>${esc(k.id)}</b>로 로그인하면 이어집니다.</p>` : `<p>바꾸기 전의 기록에는 아직 아이디가 없습니다. 이어 가려면 아래 복구 코드를 적어 두었다가 새 계정 만들기에서 넣으세요.</p><button class="code" type="button" aria-label="복구 코드 복사">${esc(shown)}${Art.copy}</button>`}`,
@@ -127,8 +128,9 @@ export async function play(id) {
   }
   const how = N.hand(id, a.uid, a.code, a.refresh, a.tag, a.id, a.login);
   if (how === 'running') { s.running = true; return drawAll(); }
-  if (how !== 'ok') { s.wrong = '계정을 게임에 넘기지 못했습니다. 설치한 폴더에 쓸 수 있는지 확인해 주세요.'; return draw(s); }
-  if (!N.play(id)) { s.wrong = '게임을 켜지 못했습니다. 게임 관리에서 파일을 검사해 보세요.'; return draw(s); }
+  const fail = (text) => { s.wrong = text, App.reveal(), draw(s); };
+  if (how !== 'ok') return fail('계정을 게임에 넘기지 못했습니다. 설치한 폴더에 쓸 수 있는지 확인해 주세요.');
+  if (!N.play(id)) return fail('게임을 켜지 못했습니다. 게임 관리에서 파일을 검사해 보세요.');
   s.wrong = '', s.opening = true;
   drawAll();
   for (let i = 0; i < 60 && !N.running(id); i++) await sleep(250);
@@ -152,9 +154,11 @@ async function manage(s) {
     if ((await take(id, s.here.dir, false)) === 'ok') say('파일이 모두 온전합니다.');
   }
   if (pick === 'remove') {
-    const sure = await ask({ title: `${s.g.name}을 지울까요?`.replace('SHADOWS을', 'SHADOWS를').replace('Shadows을', 'Shadows를'), body: `<p>설치한 파일을 모두 지웁니다. 계정과 이름, 친구, 경쟁전 기록은 서버에 남아 다시 설치하면 이어집니다.</p>${tick('data', '이 컴퓨터에 저장된 게임 설정도 지우기', false)}`, acts: [['지우기', true], ['취소', null]], check: async (box) => ({ data: ticked(box, 'data') }) });
+    const lone = N.lone(id, Cloud.account().uid); // 아이디가 없는 기록은 이 컴퓨터에만 있다. 지우면 되찾을 수 없다
+    const sure = await ask({ title: `${s.g.name}을 지울까요?`.replace('SHADOWS을', 'SHADOWS를').replace('Shadows을', 'Shadows를'), body: `<p>설치한 파일을 모두 지웁니다. 계정과 이름, 친구, 경쟁전 기록은 서버에 남아 다시 설치하면 이어집니다.</p>${lone ? '<p>아직 아이디가 없는 기록이 있어, 저장된 게임 설정은 이 컴퓨터에 남겨 둡니다.</p>' : tick('data', '이 컴퓨터에 저장된 게임 설정도 지우기', false)}`, acts: [['지우기', true], ['취소', null]], check: async (box) => ({ data: ticked(box, 'data') }) });
     if (!sure) return;
-    const how = N.remove(id, sure.data);
+    const how = await N.remove(id, sure.data);
+    if (how === 'ok') localStorage.setItem(`net-left-${id}`, sure.data ? '' : s.here.dir); // 로그아웃할 때 남겨 둔 저장 파일의 로그인도 지운다
     s.here = N.look(id);
     s.wrong = how === 'ok' ? '' : SAYS[how];
     drawAll();

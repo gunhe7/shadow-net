@@ -62,6 +62,42 @@ for (let n = 1; n < 20; n++) {
   if (is === 'ok') now = next;
   if (how === 'ok') break;
 }
+// 두 번 이어서 끊겨도 지금 비밀번호로 열린다. 설정에서 바꾸는 것과 복구 코드로 다시 정하는 것 모두
+const brief = () => new Promise((r) => setTimeout(r, 25)), part = process.argv[2] || ''; // 설정 | 복구: 그 갈래만 (오래 걸리므로 나누어 함께 돌린다)
+for (const [what, change] of [['설정에서', (w) => C.changeWord(now, w)], ['복구 코드로', (w) => C.reset(a.code, w, true)]].filter(([w]) => w.startsWith(part))) {
+  let wrong = 0, tried = 0;
+  for (let n = 1; n < 14; n++) for (let m = 1; m < 14; m++) {
+    const words = [`one-${n}-${m}-${what.length}`, `two-${n}-${m}-${what.length}`];
+    await C.signIn('hong_1', now, true), await brief();
+    for (const [w, k] of [[words[0], n], [words[1], m]]) { cut = k, await type(change(w)), await brief(), (cut = 0); }
+    const open = [];
+    for (const w of [now, ...words]) if ((await type(C.signIn('hong_1', w, true))) === 'ok' && C.account().code === a.code) open.push(w);
+    tried++;
+    if (open.length !== 1) { wrong++, console.log(`   ${what} ${n}번째, ${m}번째 말에서 끊김: 열리는 비밀번호 ${open.length}개`); await C.reset(a.code, words[1], true); now = words[1]; } else now = open[0];
+    await brief();
+  }
+  ok(`${what} 바꾸다 두 번 이어서 끊긴 ${tried}가지: 늘 하나로 열린다`, !wrong);
+}
+// 세 번 이어서 끊긴다: 설정에서 바꾸다, 그다음 또 바꾸거나 들어오다, 마지막으로 복구 코드로 다시 정하다. 그때는 지금 열쇠를 몰라 금고의 어느 쪽이 지금 것인지 가려야 한다
+if (!part || part === '세번') {
+  let wrong = 0, tried = 0, turn = 0;
+  for (const first of [5, 6, 7, 8, 9, 10]) for (const second of ['', '바꿈 5', '바꿈 6', '들어옴 7', '들어옴 8', '들어옴 9', '들어옴 10']) for (const last of [7, 8, 9]) {
+    if (process.argv[3] && turn++ % 2 !== Number(process.argv[3])) continue; // 0 | 1: 반씩 나누어 함께 돌린다
+    const words = [1, 2, 3].map((k) => `w${k}-${first}-${second}-${last}`), [what, k] = second.split(' ');
+    await C.signIn('hong_1', now, true), await brief();
+    cut = first;
+    const is = (await type(C.changeWord(now, words[0]))) === 'ok' ? words[0] : now;
+    await brief(), (cut = 0);
+    if (what) cut = Number(k), await type(what === '바꿈' ? C.changeWord(is, words[1]) : C.signIn('hong_1', is, true)), await brief(), (cut = 0);
+    cut = last, await type(C.reset(a.code, words[2], true)), await brief(), (cut = 0);
+    const open = [];
+    for (const w of [now, ...words]) if ((await type(C.signIn('hong_1', w, true))) === 'ok' && C.account().code === a.code) open.push(w);
+    tried++;
+    if (open.length !== 1) { wrong++, console.log(`   ${first} / ${second} / ${last}번째 말에서 끊김: 열리는 비밀번호 ${open.length}개`); await C.reset(a.code, words[2], true); now = words[2]; } else now = open[0];
+    await brief();
+  }
+  ok(`세 번 이어서 끊긴 ${tried}가지: 늘 하나로 열린다`, !wrong);
+}
 ok('끊긴 뒤에도 다시 정할 수 있다', (await type(C.reset(a.code, 'password-5', true))) === 'ok' && (await type(C.signIn('hong_1', 'password-5', true))) === 'ok');
 
 // 가입하다 끊겨도 같은 아이디와 비밀번호로 이어진다
@@ -78,6 +114,20 @@ for (let n = 1; n < 20; n++) {
   if (how === 'ok' && n > 12) break;
 }
 
+// 끊긴 뒤 같은 칸에서 그대로 다시 눌러도 이어진다
+for (let n = 1, over = false; n < 30 && !over; n++) {
+  const id = `again_${n}`;
+  cut = n;
+  const how = await type(C.signUp(id, 'password-1', { name: '다시' }));
+  await settle(), (cut = 0);
+  const then = await type(C.signUp(id, 'password-1', { name: '다시' })), code = C.account()?.code;
+  await settle();
+  const again = await type(C.signIn(id, 'password-1', true));
+  ok(`가입하다 ${n}번째 말에서 끊기고 다시 누름 (${how}): ${then}`, then === 'ok' && again === 'ok' && C.account().code === code && C.account().name === '다시' && (await C.findId(code)).id === id);
+  over = how === 'ok' && n > 12;
+}
+ok('남의 아이디는 비밀번호를 모르면 못 잇는다', (await type(C.signUp('again_1', 'password-2', { name: '남' }))) === 'taken');
+
 // 게임에서 쓰던 기록으로 시작
 const key = async (c) => {
   const h = async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -88,6 +138,7 @@ f.docs.set(`players/${made.localId}`, { name: '게임친구', tag: '54321', hidd
 f.docs.set('tags/54321', { uid: made.localId });
 ok('없는 복구 코드', (await type(C.signUp('third', 'password-1', { code: 'ZZZZZZZZZZZZZZZZ' }))) === 'code');
 const c = await C.signUp('third', 'password-1', { code: 'abcd-efgh-jklm-npqr' });
+ok('다른 기록을 이미 있는 내 아이디에 덮어쓰지 않는다', (await type(C.signUp('hong_1', 'password-5', { code: 'abcd-efgh-jklm-npqr' }))) === 'linked' && (await type(C.signUp('again_2', 'password-1', { code: a.code }))) === 'linked');
 ok('쓰던 기록이 그대로 이어진다', c.uid === made.localId && c.name === '게임친구' && c.tag === '54321');
 
 // 친구

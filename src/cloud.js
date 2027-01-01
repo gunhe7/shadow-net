@@ -241,8 +241,8 @@ export async function signUp(rawId, word, { code: raw = '', name = '', stay = tr
   const id = cleanId(rawId);
   if (!ID.test(id)) throw fail('id');
   if (raw) { const p = await peek(raw); if (p.id && p.id !== id) throw fail('linked', { id: p.id }); }
-  const code = raw ? cleanCode(raw) : random(CODE_LEN), d = await derive(id, word), k = await loginKeys(id, d.auth);
-  let L;
+  const d = await derive(id, word), k = await loginKeys(id, d.auth);
+  let L, code = raw ? cleanCode(raw) : random(CODE_LEN);
   try {
     L = await create(k);
   } catch (e) {
@@ -252,18 +252,20 @@ export async function signUp(rawId, word, { code: raw = '', name = '', stay = tr
     } catch (x) {
       throw x.type === 'bad' ? fail('taken') : x;
     }
-    if (await note(L)) throw fail('taken');
+    const n = await note(L), had = n && (unsealed(id, d.key, n.box) || unsealed(id, d.key, n.old));
+    if (n && (!had || (raw && had !== code))) throw fail('taken');
+    if (had) code = had; // 금고까지 만들고 끊겼다. 비밀번호가 맞으니 그 기록의 주인이다
   }
   await keepNote(L, { v: 1, box: sealed(id, d.key, code), back: false });
   const who = await welcome(id, code, L, name, stay);
   await finish(id, code, d, L).catch(() => {}); // 못 적었으면 다음에 로그인할 때 적는다
   return who;
 }
-/** 비밀번호를 바꾼다. L = 지금 암호로 연 로그인 계정 */
-async function change(id, code, L, auth, word) {
-  const d = await derive(id, word), was = await note(L);
-  await keepBack(code, id, auth, d.auth);
-  await keepNote(L, { v: 1, box: sealed(id, d.key, code), old: was?.box || '', back: true });
+/** 비밀번호를 바꾼다. L = 지금 암호로 연 로그인 계정, now = { auth 지금 암호, key 지금 열쇠(복구 코드로 들어왔으면 모른다) }. 금고의 of = old 를 여는 암호의 표시: 지난번에 끊긴 금고에서 어느 쪽이 지금 것인지 가린다 */
+async function change(id, code, L, now, word) {
+  const d = await derive(id, word), was = await note(L), of = await hex(`shadow-net-of:${now.auth}`);
+  await keepBack(code, id, now.auth, d.auth);
+  await keepNote(L, { v: 1, box: sealed(id, d.key, code), old: now.key ? sealed(id, now.key, code) : (was?.of === of && was.old) || was?.box || '', of, back: true }); // 끊기고 또 끊겨도 지금 비밀번호로 여는 것이 남는다
   Object.assign(L, opened(await call(`${AUTH}/accounts:update?key=${KEY}`, { idToken: L.token, password: d.auth, returnSecureToken: true })));
   await finish(id, code, d, L).catch(() => {});
   return L;
@@ -277,14 +279,15 @@ export async function findId(raw) {
 export async function reset(raw, word, stay) {
   const code = cleanCode(raw), b = await back(code);
   if (!b) throw fail('nologin');
-  let L, auth = b.auth;
+  let L, now = { auth: b.auth };
   try {
-    L = await enter(await loginKeys(b.id, auth));
+    L = await enter(await loginKeys(b.id, now.auth));
   } catch (e) {
     if (e.type !== 'bad' || !b.next) throw e;
-    L = await enter(await loginKeys(b.id, (auth = b.next))); // 지난번에 바꾸다 끊겼다
+    now = { auth: b.next }; // 지난번에 암호까지 바꾸고 끊겼다
+    L = await enter(await loginKeys(b.id, now.auth));
   }
-  return welcome(b.id, code, await change(b.id, code, L, auth, word), '', stay);
+  return welcome(b.id, code, await change(b.id, code, L, now, word), '', stay);
 }
 export async function changeWord(now, word) {
   const d = await derive(me.id, now);
@@ -294,7 +297,7 @@ export async function changeWord(now, word) {
   } catch (e) {
     throw e.type === 'bad' ? fail('word') : e;
   }
-  me.L = await change(me.id, me.code, L, d.auth, word);
+  me.L = await change(me.id, me.code, L, d, word);
   keep();
 }
 /** 이어 둔 로그인으로 바로 들어간다. 인터넷이 없어도 된다. 없으면 null */

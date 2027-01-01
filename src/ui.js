@@ -9,9 +9,9 @@ export const make = (html) => { const d = document.createElement('div'); d.inner
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const act = (label, icon = '', more = '') => `<button class="act" type="button" ${more}><i></i>${icon}<span>${label}</span></button>`;
 export const way = (label, more = '') => `<button class="way" type="button" ${more}>${label}</button>`;
-/** 칸. plain = 영문만 쳐지는 칸 */
+/** 칸. plain = 영문만 쳐지는 칸. 비밀번호는 보이게 해 두었을 때도 그렇다 */
 export const field = (name, label, { type = 'text', value = '', max = 0, plain = false, hint = '', see = false } = {}) =>
-  `<label class="field" data-of="${name}"><span>${label}</span><input name="${name}" type="${type}" value="${esc(value)}" ${max ? `maxlength="${max}"` : ''} ${plain ? 'data-plain' : ''} spellcheck="false" autocomplete="off">${see ? '<button class="see" type="button">보기</button>' : ''}<i></i>${hint ? `<small>${hint}</small>` : ''}</label>`;
+  `<label class="field" data-of="${name}"><span>${label}</span><input name="${name}" type="${type}" value="${esc(value)}" ${max ? `maxlength="${max}"` : ''} ${plain || type === 'password' ? 'data-plain' : ''} spellcheck="false" autocomplete="off">${see ? '<button class="see" type="button">보기</button>' : ''}<i></i>${hint ? `<small>${hint}</small>` : ''}</label>`;
 /** 켜고 끄는 마름모 */
 export const tick = (name, label, on) => `<button class="tick" type="button" role="checkbox" data-name="${name}" aria-checked="${!!on}"><i></i>${label}</button>`;
 export const bytes = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)}GB` : n >= 1e6 ? `${Math.round(n / 1e6)}MB` : `${Math.max(1, Math.round(n / 1e3))}KB`);

@@ -9,6 +9,7 @@ try { now = { ...FIRST, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } ca
 export const get = (k) => now[k];
 export function set(k, v) { now[k] = v; localStorage.setItem(KEY, JSON.stringify(now)); }
 
+const GAMES = [['shadows', 'SHADOWS'], ['soul', 'Soul of Shadows']];
 const choice = (k, title, opts, v) => `<div class="row" data-k="${k}"><b>${title}</b><div class="two" role="radiogroup" aria-label="${title}">${opts.map(([id, l]) => `<button type="button" role="radio" data-v="${id}" aria-checked="${v === id}">${l}</button>`).join('')}</div></div>`;
 const line = (title, text, button) => `<div class="row"><b>${title}</b><span>${text}</span>${button}</div>`;
 
@@ -50,8 +51,15 @@ export async function openSettings({ renamed, leave, fresh }) {
     return back();
   }
   if (pick === 'out') {
-    if (await ask({ title: '로그아웃할까요?', body: '<p>설치한 게임은 그대로 남습니다.</p>', acts: [['로그아웃', true], ['취소', null]] })) return leave();
-    return back();
+    const ok = await ask({
+      title: '로그아웃할까요?', body: '<p>이 컴퓨터의 두 게임에서도 로그아웃합니다. 설치한 게임은 그대로 남습니다.</p><p>Soul of Shadows의 최근 전적은 경쟁전을 한 적이 있을 때만 이어집니다.</p><p>비밀번호가 기억나지 않으면 먼저 복구 코드를 적어 두세요.</p>', acts: [['로그아웃', true], ['취소', null]],
+      check: async () => { for (const [id, name] of GAMES) if (globalThis.nativeGames.running(id)) throw stop(`${name}를 끈 뒤 다시 눌러 주세요.`); },
+    });
+    if (!ok) return back();
+    const left = GAMES.filter(([id]) => globalThis.nativeGames.forget(id, a.uid, localStorage.getItem(`net-left-${id}`) || '') !== 'ok'); // 다음 사람이 게임에 남은 로그인으로 들어가지 못하게
+    leave();
+    if (left.length) say(`${left.map(([, name]) => name).join(', ')}에 남은 로그인을 지우지 못했습니다. 게임을 켜서 로그아웃해 주세요.`, true);
+    return;
   }
   if (pick === 'fresh') fresh(true);
 }

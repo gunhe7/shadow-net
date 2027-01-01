@@ -39,7 +39,7 @@ async function shut() {
 const WIN = { set: () => home && Prefs.openSettings({ renamed: Social.announce, leave, fresh }), lower: () => App.lower(), grow: () => App.grow(), shut };
 $('.win', top).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) WIN[b.dataset.w](); });
 addEventListener('shut', shut);
-addEventListener('trayplay', () => { const id = App.picked(); if (id && home) { turn(id); Game.play(id); } });
+addEventListener('trayplay', () => { const id = App.picked(); if (!home) return App.reveal(); if (id) { turn(id); Game.play(id); } }); // 로그인하지 않았으면 그 화면을 보여 준다
 addEventListener('winsize', () => top.classList.toggle('large', App.large()));
 
 // -- 이 앱의 새 버전: 조용히 받아 두고, 다시 켤 때 바뀐다 -------------

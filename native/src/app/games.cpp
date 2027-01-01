@@ -196,6 +196,22 @@ static V pick(const A &a) {
 // ------------------------------------------------ 계정 넘기기. 게임은 저장한 것(data\save.json)에 적힌 계정으로 켜진다
 static Json saved(const wstring &file) { const auto d = readFile(file); return Json::parse({(const char *)d.data(), d.size()}); }
 static Json accountIn(const Game &g, const Json &all) { const Json &v = all[g.store]; return g.texts ? Json::parse(v.str) : v; }
+static void drop(Json &all, std::initializer_list<const char *> keys) { std::erase_if(all.obj, [&](const auto &q) { return std::any_of(keys.begin(), keys.end(), [&](const char *k) { return q.first == k; }); }); }
+/** 그 계정의 이름, 전적, 티어를 지운다. 게임이 서버에서 다시 가져온다. 다 적지 못한 경쟁전 결과는 그 계정으로 다시 들어왔을 때 쓰이므로 둔다 */
+static void blank(const Game &g, Json &all) { if (g.texts) drop(all, {"shadows-profile"}); else drop(all, {"name", "named", "log", "rank", "rank-account", "rank-none"}); }
+/** 옆에 다 적은 뒤에 바꿔 놓는다. 도중에 꺼져도 하나는 온전하다 */
+static bool keep(const wstring &dir, const Json &all) {
+  const wstring fresh = dir + L"save.json.net";
+  const string s = all.dump();
+  FILE *f = _wfopen(fresh.c_str(), L"wb");
+  if (!f) return false;
+  const bool good = fwrite(s.data(), 1, s.size(), f) == s.size();
+  return fclose(f) == 0 && good && Disk::put(fresh, dir + L"save.json");
+}
+static wstring aside(const wstring &dir, const string &uid) { return dir + L"save-" + Disk::wide(uid.substr(0, 12)) + L".json"; }
+/** 게임에서 다른 아이디로 들어왔을 때 게임이 따로 적어 둔, 아이디 없이 하던 계정들 */
+static Json leftIn(const Game &g, const Json &all) { return g.texts ? Json::parse(all["shadows-accounts-left"].str) : all["accounts-left"]; }
+static bool ancient(const Game &g, const wstring &dir) { return !g.texts && !Disk::exists(dir + L"save.json") && Disk::exists(dir + L"web"); } // Soul of Shadows 1.0.0 의 기록. 새 게임이 처음 켜질 때 옮긴다
 /** 게임에 적힌 계정 {uid, code, tag, name, id}, 없으면 null. id 는 그 게임에서 로그인한 SHADOW 아이디 */
 static V kept(const A &a) {
   const Game *g = of(str(a[0]));
@@ -205,33 +221,60 @@ static V kept(const A &a) {
   if (c["uid"].str.empty() || c["code"].str.size() != 16) return nullptr;
   return obj({{A_uid, V(c["uid"].str)}, {A_code, V(c["code"].str)}, {A_tag, V(c["tag"].str)}, {A_id, V(c["id"].str)}, {A_name, V(g->texts ? Json::parse(s["shadows-profile"].str)["name"].str : s["name"].str)}});
 }
-/** hand(게임, uid, code, refresh, tag, 아이디, 그 아이디로 로그인한 표) -> 'ok' running write. 다른 계정이 적혀 있었으면 그 파일을 옆에 남겨 둔다 */
+/** hand(게임, uid, code, refresh, tag, 아이디, 그 아이디로 로그인한 표) -> 'ok' running write. 아이디가 없는 다른 계정이 적혀 있었으면 그 파일을 옆에 남겨 둔다 */
 static V hand(const A &a) {
   const Game *g = of(str(a[0]));
   const Here h = g ? look(*g) : Here{};
   if (!h.installed) return V("write");
   if (running(*g)) return V("running");
-  const wstring dir = h.dir + L"\\data\\", file = dir + L"save.json", fresh = dir + L"save.json.net";
+  const wstring dir = h.dir + L"\\data\\", file = dir + L"save.json";
   const string uid = str(a[1]), id = str(a[5]), login = str(a[6]);
+  if (ancient(*g, dir)) return V("ok"); // 먼저 적어 두면 옛 기록을 옮기지 않는다. 다음에 누를 때 어느 계정으로 할지 묻는다
   Json all = saved(file);
   const Json was = accountIn(*g, all);
-  const bool same = was["uid"].str == uid && was["code"].str == str(a[2]);
+  const bool same = was["uid"].str == uid && was["code"].str == str(a[2]), other = !same && !was["uid"].str.empty();
   if (same && was["id"].str == id && was["login"].str == login) return V("ok"); // 이미 이 계정이다
   CreateDirectoryW(dir.c_str(), nullptr);
-  if (!same && !was["uid"].str.empty()) CopyFileW(file.c_str(), (dir + L"save-" + Disk::wide(was["uid"].str.substr(0, 12)) + L".json").c_str(), FALSE);
+  if (other && was["id"].str.empty()) CopyFileW(file.c_str(), aside(dir, was["uid"].str).c_str(), FALSE);
   if (all.kind != Json::Obj) all = Json::object();
   Json me = same ? was : Json::object(); // 같은 계정이면 로그인만 새로 적는다
   if (!same) me.set("uid", uid), me.set("code", str(a[2])), me.set("refresh", str(a[3])), me.set("tag", str(a[4]));
   me.set("id", id), me.set("login", login);
   all.set(g->store, g->texts ? Json(me.dump()) : me);
-  if (!same && g->texts) std::erase_if(all.obj, [](const auto &q) { return q.first == "shadows-profile" || q.first == "shadows-result"; }); // 이름과 전적은 게임이 서버에서 다시 가져온다
-  else if (!same) all.set("named", ""), all.set("log", Json::array());
-  const string s = all.dump();
-  FILE *f = _wfopen(fresh.c_str(), L"wb");
-  if (!f) return V("write");
-  const bool good = fwrite(s.data(), 1, s.size(), f) == s.size();
-  if (fclose(f) != 0 || !good || !Disk::put(fresh, file)) return V("write");
-  return V("ok");
+  if (other) blank(*g, all); // 로그인하지 않고 하던 기록(깬 단계, 전적)은 지우지 않는다. 게임이 이 계정에 더한다
+  return V(keep(dir, all) ? "ok" : "write");
+}
+/** forget(게임, uid, 앱에서 지운 게임의 폴더) -> 'ok' running write. 앱에서 로그아웃한 계정을 게임에서도 지운다. 게임을 지우면서 남긴 저장 파일도 본다. 다른 계정이 적혀 있으면 그대로 둔다 */
+static V forget(const A &a) {
+  const Game *g = of(str(a[0]));
+  const string uid = str(a[1]);
+  if (!g || uid.empty()) return V("ok");
+  if (running(*g)) return V("running");
+  bool good = true;
+  for (const wstring &root : {look(*g).dir, Disk::wide(str(a[2])), Disk::place(g->title)}) {
+    const wstring dir = root + L"\\data\\";
+    if (root.size() < 4 || !ours(root) || !Disk::exists(dir)) continue;
+    DeleteFileW(aside(dir, uid).c_str()); // 아이디가 생기기 전에 남겨 둔 것
+    if (const wstring old = dir + L"save.json.old"; accountIn(*g, saved(old))["uid"].str == uid) DeleteFileW(old.c_str()); // SHADOWS 가 한 번 전의 것을 남겨 둔다
+    Json all = saved(dir + L"save.json"), left = leftIn(*g, all);
+    const bool mine = accountIn(*g, all)["uid"].str == uid, listed = std::erase_if(left.arr, [&](const Json &q) { return q["uid"].str == uid; }) > 0;
+    if (listed) all.set(g->texts ? "shadows-accounts-left" : "accounts-left", g->texts ? Json(left.dump()) : left);
+    if (mine) drop(all, {g->store}), blank(*g, all);
+    if (mine || listed) good = keep(dir, all) && good;
+  }
+  return V(good ? "ok" : "write");
+}
+/** lone(게임, uid): 아이디가 없어 이 컴퓨터에만 있는 기록이 있는지. uid = 지금 로그인한 계정. 로그인하지 않고 깬 단계와 전적도 친다 */
+static V lone(const A &a) {
+  const Game *g = of(str(a[0]));
+  const Here h = g ? look(*g) : Here{};
+  if (!h.installed) return V(false);
+  const wstring dir = h.dir + L"\\data\\";
+  const Json all = saved(dir + L"save.json"), was = accountIn(*g, all), left = leftIn(*g, all), p = Json::parse(all["shadows-profile"].str);
+  const string me = str(a[1]), uid = was["uid"].str;
+  const auto others = Disk::files(dir, L"save-*.json");
+  if (ancient(*g, dir) || std::any_of(left.arr.begin(), left.arr.end(), [&](const Json &q) { return q["uid"].str != me; }) || std::any_of(others.begin(), others.end(), [&](const wstring &f) { return !Disk::same(f, aside(dir, me)); })) return V(true);
+  return V(uid.empty() ? (g->texts ? p["trial"].n() > 0 || !p["history"].arr.empty() : !all["log"].arr.empty()) : was["id"].str.empty() && uid != me);
 }
 } // namespace Games
 
@@ -245,7 +288,7 @@ void openGames() {
     {A_news, fn([game](const A &a) -> V { const Game *g = game(a); V out; Web::promised(out); ask(g, out); return out; })},
     {A_spot, fn([game](const A &a) -> V { const string base = str(a[1]); const Game *g = game(a); return V(Disk::narrow(base.empty() || isUndef(a[1]) ? Disk::place(g->title) : Disk::inside(Disk::wide(base), g->title))); })},
     {A_room, fn([](const A &a) -> V { return V(room(Disk::wide(str(a[0])))); })},
-    {A_pick, fn(pick)}, {A_take, fn(take)}, {A_play, fn(play)}, {A_remove, fn(Games::remove)}, {A_kept, fn(kept)}, {A_hand, fn(hand)},
+    {A_pick, fn(pick)}, {A_take, fn(take)}, {A_play, fn(play)}, {A_remove, fn(Games::remove)}, {A_kept, fn(kept)}, {A_hand, fn(hand)}, {A_forget, fn(forget)}, {A_lone, fn(lone)},
     {A_flow, fn([](const A &a) -> V { const auto j = jobs.find(str(a[0])); return j == jobs.end() ? V(nullptr) : obj({{A_stage, V((int)j->second->stage)}, {A_got, V((double)j->second->flow.got)}, {A_all, V((double)j->second->all)}}); })}, // 0 살펴봄 1 받음 2 놓음
     {A_halt, fn([](const A &a) -> V { if (const auto j = jobs.find(str(a[0])); j != jobs.end()) j->second->flow.stop = true; return V(); })},
     {A_reveal, fn([game](const A &a) -> V { const Game *g = game(a); if (const Here h = look(*g); h.installed && !Web::sealed) ShellExecuteW(nullptr, L"open", h.dir.c_str(), nullptr, nullptr, SW_SHOWNORMAL); return V(); })},
