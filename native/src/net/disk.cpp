@@ -54,16 +54,19 @@ string version(const wstring &exe) {
   return s;
 }
 /** 늘 관리자 권한으로 켜라고 해 둔 프로그램은 윈도우가 먼저 묻는다. 아니라고 했으면 더 말하지 않는다 */
-static bool asked(const wstring &exe, const wstring &dir, const wstring &more) {
+static bool asked(const wstring &exe, const wstring &dir, const wstring &more, bool *off) {
   SHELLEXECUTEINFOW s{sizeof s};
   s.fMask = SEE_MASK_NOASYNC, s.lpVerb = L"open", s.lpFile = exe.c_str(), s.lpParameters = more.c_str(), s.lpDirectory = dir.c_str(), s.nShow = SW_SHOWNORMAL;
-  return ShellExecuteExW(&s) || GetLastError() == ERROR_CANCELLED;
+  if (ShellExecuteExW(&s)) return true;
+  const bool no = GetLastError() == ERROR_CANCELLED;
+  if (off) *off = no;
+  return no;
 }
-bool start(const wstring &exe, const wstring &dir, const wstring &more) {
+bool start(const wstring &exe, const wstring &dir, const wstring &more, bool *off) {
   STARTUPINFOW s{sizeof s};
   PROCESS_INFORMATION p{};
   wstring line = L"\"" + exe + L"\"" + (more.empty() ? L"" : L" " + more);
-  if (!CreateProcessW(exe.c_str(), line.data(), nullptr, nullptr, FALSE, 0, nullptr, dir.c_str(), &s, &p)) return GetLastError() == ERROR_ELEVATION_REQUIRED && !Web::sealed && asked(exe, dir, more);
+  if (!CreateProcessW(exe.c_str(), line.data(), nullptr, nullptr, FALSE, 0, nullptr, dir.c_str(), &s, &p)) return GetLastError() == ERROR_ELEVATION_REQUIRED && !Web::sealed && asked(exe, dir, more, off);
   AllowSetForegroundWindow(p.dwProcessId), CloseHandle(p.hThread), CloseHandle(p.hProcess);
   return true;
 }

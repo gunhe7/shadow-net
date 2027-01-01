@@ -27,7 +27,7 @@ SHADOW의 게임을 한곳에서 설치하고, 새 버전으로 바꾸고, 켜�
 
 ## 만들기와 시험
 
-Zig와 Node가 있어야 하고, 꾸러미를 구울 때는 글꼴(`@fontsource/nanum-myeongjo`)과 크롬도 있어야 합니다.
+Zig와 Node, 그리고 자바스크립트를 읽는 데 쓰는 `rollup`이 있어야 합니다. 꾸러미를 구울 때는 글꼴(`@fontsource/nanum-myeongjo`)과 크롬도 있어야 합니다. 둘은 이 폴더에서 `npm i --no-save rollup @fontsource/nanum-myeongjo`로 받습니다.
 
 ```
 node native/tools/build.mjs play      시험용 (끝에 play.exe)

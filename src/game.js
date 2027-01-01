@@ -132,7 +132,9 @@ export async function play(id) {
   if (how === 'running') { s.running = true; return drawAll(); }
   const fail = (text) => { s.wrong = text, App.reveal(), draw(s); };
   if (how !== 'ok') return fail('계정을 게임에 넘기지 못했습니다. 설치한 폴더에 쓸 수 있는지 확인해 주세요.');
-  if (!N.play(id)) return fail('게임을 켜지 못했습니다. 게임 관리에서 파일을 검사해 보세요.');
+  const on = N.play(id);
+  if (on === 'off') return; // 윈도우가 묻는 창에서 아니라고 했다
+  if (on !== 'ok') return fail('게임을 켜지 못했습니다. 게임 관리에서 파일을 검사해 보세요.');
   s.wrong = '', s.opening = true;
   drawAll();
   for (let i = 0; i < 60 && !N.running(id); i++) await sleep(250);

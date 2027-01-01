@@ -149,10 +149,12 @@ static V take(const A &a) {
 }
 
 // ------------------------------------------------ 켜기, 지우기
+/** play(게임) -> 'ok' off(윈도우가 묻는 창에서 아니라고 했다) no */
 static V play(const A &a) {
   const Game *g = of(str(a[0]));
   const Here h = g ? look(*g) : Here{};
-  return h.installed && Disk::start(h.dir + L"\\" + g->exe, h.dir);
+  bool off = false;
+  return V(!h.installed || !Disk::start(h.dir + L"\\" + g->exe, h.dir, L"", &off) ? "no" : off ? "off" : "ok");
 }
 /** remove(게임, 저장한 것도 지울지) -> 'ok' running write */
 static V remove(const A &a) {

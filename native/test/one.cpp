@@ -1,6 +1,7 @@
 // 하나만 켜지는 것(one.cpp)을 시험하는 작은 프로그램 (native/test/one.mjs)
 //   one <이름> first <창이 뜰 때까지> <창을 둘 동안> <창을 감춘 뒤 끝날 때까지>   첫째 흉내. 받은 말을 적는다 (모두 ms)
 //   one <이름> next <몇째 게임> [quiet]                                          둘째. 어떻게 되었는지 적는다
+//   ONE_STUCK 이 있으면 새로 켜지 못한다 (설치 창은 새로 켜지 않고 스스로 이어받는다)
 #include "one.hpp"
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -18,7 +19,7 @@ int wmain(int n, wchar_t **a) {
   const wstring name = a[1], what = a[2], mutex = name + L".Mutex", kind = name + L".Window";
   const One::Names names{mutex.c_str(), kind.c_str(), L"SHADOW.net"};
   void *one = nullptr;
-  const bool first = One::take(one, names, SHOW, what == L"next" ? _wtoi(a[3]) : 0, n > 4 && wstring(a[4]) == L"quiet", [] { note("fresh"); return true; });
+  const bool first = One::take(one, names, SHOW, what == L"next" ? _wtoi(a[3]) : 0, n > 4 && wstring(a[4]) == L"quiet", [] { if (_wgetenv(L"ONE_STUCK")) { Sleep(300); return false; } note("fresh"); return true; });
   note(what == L"first" ? (first ? "first" : "first-lost") : first ? "took" : "left");
   if (!first || what != L"first") return 0;
   Sleep((DWORD)_wtoi(a[3]));

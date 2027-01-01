@@ -15,7 +15,7 @@ void wipe(const wstring &dir);
 bool put(const wstring &from, const wstring &to);
 bool same(const wstring &a, const wstring &b); // 대소문자를 가리지 않는다
 string version(const wstring &exe);            // 프로그램에 적힌 버전 "1.2.3"
-bool start(const wstring &exe, const wstring &dir, const wstring &more = L"");
+bool start(const wstring &exe, const wstring &dir, const wstring &more = L"", bool *off = nullptr); // off: 윈도우가 묻는 창에서 아니라고 했다 (그때도 true)
 /** 등록(HKCU)에 적힌 글 */
 wstring value(const wstring &key, const wchar_t *name);
 /** 윈도우의 '설치된 앱'에 적힌 버전이 다르면 맞춘다. 프로그램이 스스로 새 버전으로 바뀌면 옛것이 적힌 채로 있다 */
