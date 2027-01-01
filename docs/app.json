@@ -1,20 +1,19 @@
 {
-  "version": "1.1.0",
-  "setup": 11079472,
+  "version": "1.1.1",
+  "setup": 11077424,
   "notes": [
-    "게임을 바탕 화면의 아이콘으로 켜면 SHADOW.net이 그 게임의 화면으로 열립니다",
-    "게임에 남은 다른 계정을 바꾸기 전에 비밀번호를 다시 정하는 길을 알려 줍니다"
+    "창 위에 윈도우의 제목 줄이 하나 더 나오던 것을 고쳤습니다"
   ],
   "files": [
     {
       "name": "SHADOW.net.exe",
-      "url": "https://github.com/gunhe7/shadow-net/releases/download/v1.1.0/SHADOW.net.exe",
-      "size": 3054080,
-      "sha256": "65c532b6174486e64f5fe331a91ea4aea4a1dd8511d4a20dc8f06b96f8cd78b5"
+      "url": "https://github.com/gunhe7/shadow-net/releases/download/v1.1.1/SHADOW.net.exe",
+      "size": 3052032,
+      "sha256": "335622df44c64ebb92bb97775548ecf7bae2755623267259ab2a2380eea79867"
     },
     {
       "name": "shadow.pak",
-      "url": "https://github.com/gunhe7/shadow-net/releases/download/v1.1.0/shadow.pak",
+      "url": "https://github.com/gunhe7/shadow-net/releases/download/v1.1.1/shadow.pak",
       "size": 8025304,
       "sha256": "df668dae6cd7081645468530b3af8de00ad05e5623505f5de70fc9bbde824d42"
     }
