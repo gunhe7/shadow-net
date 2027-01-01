@@ -53,15 +53,25 @@ string version(const wstring &exe) {
   snprintf(s, sizeof s, "%u.%u.%u", HIWORD(f->dwFileVersionMS), LOWORD(f->dwFileVersionMS), HIWORD(f->dwFileVersionLS));
   return s;
 }
-bool start(const wstring &exe, const wstring &dir) {
+/** 늘 관리자 권한으로 켜라고 해 둔 프로그램은 윈도우가 먼저 묻는다. 아니라고 했으면 더 말하지 않는다 */
+static bool asked(const wstring &exe, const wstring &dir, const wstring &more) {
+  SHELLEXECUTEINFOW s{sizeof s};
+  s.fMask = SEE_MASK_NOASYNC, s.lpVerb = L"open", s.lpFile = exe.c_str(), s.lpParameters = more.c_str(), s.lpDirectory = dir.c_str(), s.nShow = SW_SHOWNORMAL;
+  return ShellExecuteExW(&s) || GetLastError() == ERROR_CANCELLED;
+}
+bool start(const wstring &exe, const wstring &dir, const wstring &more) {
   STARTUPINFOW s{sizeof s};
   PROCESS_INFORMATION p{};
-  wstring line = L"\"" + exe + L"\"";
-  if (!CreateProcessW(exe.c_str(), line.data(), nullptr, nullptr, FALSE, 0, nullptr, dir.c_str(), &s, &p)) return false;
+  wstring line = L"\"" + exe + L"\"" + (more.empty() ? L"" : L" " + more);
+  if (!CreateProcessW(exe.c_str(), line.data(), nullptr, nullptr, FALSE, 0, nullptr, dir.c_str(), &s, &p)) return GetLastError() == ERROR_ELEVATION_REQUIRED && !Web::sealed && asked(exe, dir, more);
   AllowSetForegroundWindow(p.dwProcessId), CloseHandle(p.hThread), CloseHandle(p.hProcess);
   return true;
 }
 wstring value(const wstring &key, const wchar_t *name) { wchar_t b[1024]; DWORD n = sizeof b; return RegGetValueW(HKEY_CURRENT_USER, key.c_str(), name, RRF_RT_REG_SZ, nullptr, b, &n) == ERROR_SUCCESS ? b : L""; }
+void label(const wstring &key, const string &version) {
+  const wstring now = wide(version), was = value(key, L"DisplayVersion");
+  if (!now.empty() && !was.empty() && was != now) RegSetKeyValueW(HKEY_CURRENT_USER, key.c_str(), L"DisplayVersion", REG_SZ, now.c_str(), (DWORD)((now.size() + 1) * 2));
+}
 
 // ------------------------------------------------ 놓을 곳
 /** 시험할 때 무엇을 놓아도 되는 하나뿐인 폴더(SHADOWNET_HOME). 시험은 진짜로 설치된 것, 등록, 바로 가기에 절대로 닿지 않는다 */

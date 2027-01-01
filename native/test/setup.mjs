@@ -7,6 +7,7 @@ import { OUT } from '../tools/build.mjs';
 import { real } from './lab.mjs';
 import { play } from './play.mjs';
 
+const VERSION = /VERSION = "([\d.]+)"/.exec(fs.readFileSync(new URL('../src/net/care.cpp', import.meta.url), 'utf8'))[1];
 const dir = path.resolve(process.argv[2]), made = path.join(OUT, 'release'), setup = path.join(made, 'SHADOW.net-Setup.exe');
 fs.mkdirSync(dir, { recursive: true });
 let bad = 0;
@@ -38,7 +39,7 @@ await Promise.all([
     ok('파일이 놓인다', same(path.join(r.to, 'SHADOW.net.exe'), path.join(made, 'SHADOW.net.exe')) && same(path.join(r.to, 'shadow.pak'), path.join(made, 'shadow.pak')) && /나눔명조/.test(fs.readFileSync(path.join(r.to, 'licenses.txt'), 'utf8')) && !fs.existsSync(path.join(r.to, 'next')));
     ok('바로 가기 둘', ['menu', 'desk'].every((d) => fs.existsSync(path.join(r.home, 'links', d, 'SHADOW.net.lnk'))));
     const k = JSON.parse(reg(r.home) || '{}');
-    ok('등록', k.DisplayVersion === '1.0.0' && k.Publisher === 'SHADOW' && k.InstallLocation === r.to && k.UninstallString === `"${r.to}\\SHADOW.net.exe" /uninstall` && k.EstimatedSize > 9000, JSON.stringify(k).slice(0, 90));
+    ok('등록', k.DisplayVersion === VERSION && k.Publisher === 'SHADOW' && k.InstallLocation === r.to && k.UninstallString === `"${r.to}\\SHADOW.net.exe" /uninstall` && k.EstimatedSize > 9000, JSON.stringify(k).slice(0, 90));
     spawnSync('reg', ['delete', key(r.home), '/f'], { stdio: 'ignore' });
   })(),
   (async () => { // 있던 것 위에 다시 설치: 로그인과 설정은 남고, 바탕 화면에는 만들지 않는다

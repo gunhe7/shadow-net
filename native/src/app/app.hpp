@@ -5,7 +5,7 @@
 
 namespace App {
 extern bool focused;        // 창이 앞에 있는지
-extern std::string playing; // 트레이의 메뉴에서 고른 게임
+extern std::string playing; // 트레이의 메뉴에서 고른 게임, 또는 직접 켜서 이 앱으로 넘어온 게임
 std::wstring home();        // 프로그램이 있는 폴더 (끝에 \)
 bool large(), seen();       // 가장 크게 했는지, 화면에 보이는지
 void reveal(), away(), lower(), grow(); // 앞으로, 트레이로, 작업 표시줄로, 크게 또는 원래대로

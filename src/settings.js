@@ -58,7 +58,7 @@ export async function openSettings({ renamed, leave, fresh }) {
     if (!ok) return back();
     const left = GAMES.filter(([id]) => globalThis.nativeGames.forget(id, a.uid, localStorage.getItem(`net-left-${id}`) || '') !== 'ok'); // 다음 사람이 게임에 남은 로그인으로 들어가지 못하게
     leave();
-    if (left.length) say(`${left.map(([, name]) => name).join(', ')}에 남은 로그인을 지우지 못했습니다. 게임을 켜서 로그아웃해 주세요.`, true);
+    if (left.length) say(`${left.map(([, name]) => name).join(', ')}에 남은 로그인을 지우지 못했습니다. 다시 로그인한 뒤 한 번 더 로그아웃해 주세요.`, true);
     return;
   }
   if (pick === 'fresh') fresh(true);

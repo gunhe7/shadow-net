@@ -1,0 +1,4 @@
+// SHADOWS 만 설치한 사람이 처음 들어왔다. 가진 게임이 먼저 보인다. 적힐 것: SHADOWS
+had shadows hong_1 1.1.0 id
+as hong_1
+text .nav [aria-current="true"]

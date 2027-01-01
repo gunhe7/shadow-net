@@ -1,6 +1,7 @@
 // SHADOW.net 의 창: 테두리를 직접 그리는 창 하나와 트레이. 바뀐 것이 없으면 그리지 않고 쉰다
 #include "app.hpp"
 #include "games.hpp"
+#include "one.hpp"
 #include "setup.hpp"
 #include "../host/host.hpp"
 #include "../host/store.hpp"
@@ -106,7 +107,7 @@ void tell(const string &title, const string &text) {
   wcsncpy_s(n.szInfoTitle, Disk::wide(title).c_str(), _TRUNCATE), wcsncpy_s(n.szInfo, Disk::wide(text).c_str(), _TRUNCATE), Shell_NotifyIconW(NIM_MODIFY, &n);
 }
 void link(const string &url) { if (!afterFrame && url.starts_with("https://")) ShellExecuteW(nullptr, L"open", std::wstring(url.begin(), url.end()).c_str(), nullptr, nullptr, SW_SHOWNORMAL); }
-void quit() { if (leaving) return; leaving = true, remember(), tellWindow("pagehide"), ShowWindow(Window::hwnd, SW_HIDE), Ui::after(250, [] { PostQuitMessage(0); }); } // 친구들에게 나간다는 말이 갈 틈을 준다
+void quit() { if (leaving) return; leaving = true, remember(), tellWindow("pagehide"), afterFrame ? TRUE : SetWindowTextW(Window::hwnd, L""), ShowWindow(Window::hwnd, SW_HIDE), Ui::after(250, [] { PostQuitMessage(0); }); } // 친구들에게 나간다는 말이 갈 틈을 준다. 이름을 지워 두면 그사이 또 켠 것이 이 창을 부르지 않는다 (one.cpp)
 void again() { if (!leaving) afresh = true, quit(); }
 } // namespace App
 
@@ -213,7 +214,7 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM a, LPARAM l) {
     case WM_EXITSIZEMOVE: KillTimer(w, 1), remember(); return 0;
     case WM_TIMER: if (a == 1) frame(); return 0;
     case TRAY: switch (LOWORD(l)) { case NIN_SELECT: case NIN_KEYSELECT: case WM_LBUTTONDBLCLK: case NIN_BALLOONUSERCLICK: show(); break; case WM_CONTEXTMENU: trayMenu(GET_X_LPARAM(a), GET_Y_LPARAM(a)); } return 0;
-    case SHOW: show(); return 0;
+    case SHOW: if (a && a <= Games::all().size()) App::playing = Games::all()[a - 1].id, tellWindow("turnpage"); show(); return 0; // a = 몇째 게임의 쪽으로 열지. 0 이면 있던 쪽
     case Setup::LEAVE: App::quit(); return 0;
     case WM_SETFOCUS: App::focused = true, tellWindow("focus"); return 0;
     case WM_KILLFOCUS: App::focused = false, moved.any = false, Ui::away(), tellWindow("blur"); return 0;
@@ -436,6 +437,7 @@ static int run() {
   if (const RECT r{m["x"].i(), m["y"].i(), m["x"].i() + m["w"].i(), m["y"].i() + m["h"].i()}; m["w"].i() >= 960 && m["h"].i() >= 600 && MonitorFromRect(&r, MONITOR_DEFAULTTONULL)) room = r; // 지난번의 자리
   Window::open(setup ? SETUP : TITLE, 1280, 720, true, proc);
   Ui::window = Window::hwnd;
+  if (!afterFrame) One::hear(Window::hwnd, SHOW);
   const BOOL dark = TRUE;
   const COLORREF rim = RGB(0x2b, 0x26, 0x36); // 윈도우 11 이 그리는 가는 테두리
   DwmSetWindowAttribute(Window::hwnd, 20, &dark, sizeof dark), DwmSetWindowAttribute(Window::hwnd, 34, &rim, sizeof rim);
@@ -515,20 +517,19 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR line, int) {
   while (!said.empty() && said.back() == L' ') said.pop_back(); // 어떤 프로그램은 끝에 빈칸을 붙여 켠다
   if (int code = 0; !said.empty() && !afterFrame) { CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED); if (Setup::silent(said, code)) return code; if (Care::remove(said)) return 0; }
   setup = Setup::here();
-  const HANDLE one = afterFrame ? nullptr : CreateMutexW(nullptr, TRUE, setup ? L"SHADOW.net.Setup" : L"SHADOW.net.App");
   quiet = said == L"/quiet"; // 윈도우와 함께 켜질 때: 창을 띄우지 않고 트레이에 있는다
-  if (one && GetLastError() == ERROR_ALREADY_EXISTS) { // 이미 켜져 있으면 그 창을 앞으로 가져온다
-    if (HWND w = quiet ? nullptr : FindWindowW(L"SHADOW.net.Window", setup ? SETUP : TITLE)) { DWORD id = 0; GetWindowThreadProcessId(w, &id), AllowSetForegroundWindow(id), PostMessageW(w, SHOW, 0, 0); }
-    return 0;
-  }
+  const Games::Game *want = said.starts_with(L"/open ") ? Games::of(Disk::narrow(said.substr(6))) : nullptr; // 게임을 직접 켰을 때: 게임 대신 이 앱이 그 게임의 쪽으로 열린다
+  if (want) App::playing = want->id;
   wchar_t me[MAX_PATH * 4];
   GetModuleFileNameW(nullptr, me, (DWORD)std::size(me));
   folder = me, folder.resize(folder.find_last_of(L'\\') + 1);
+  void *one = nullptr;
+  if (!afterFrame && !One::take(one, {setup ? L"SHADOW.net.Setup" : L"SHADOW.net.App", L"SHADOW.net.Window", setup ? SETUP : TITLE}, SHOW, want ? (int)(want - Games::all().data()) + 1 : 0, quiet, [&] { return !setup && Care::start(folder, nullptr, said); })) return 0; // 이미 켜져 있어 그 창을 앞으로 불렀다
   if (afterFrame && (trial = getenv("SHADOWNET_NEWS"))) Care::trial(trial);
-  if (!setup && (!afterFrame || trial) && Care::swap(folder, one)) return 0;
+  if (!setup && (!afterFrame || trial) && Care::swap(folder, one, said)) return 0;
   SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
   CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-  if (!afterFrame && !setup) CreateDirectoryW((folder + L"data").c_str(), nullptr);
+  if (!afterFrame && !setup) CreateDirectoryW((folder + L"data").c_str(), nullptr), Care::label(folder);
   Web::slip = slipped, AddVectoredExceptionHandler(1, thrown);
   if (!afterFrame) SetUnhandledExceptionFilter(fell);
   int out = 0;

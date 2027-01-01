@@ -2,7 +2,7 @@
 //   node native/test/lab.mjs <결과 폴더> <크기=1440x880> <시킬 말 파일> [...]
 // 파일에 적는 것 (나머지는 drive.cpp): as <아이디> (로그인 화면을 거쳐 그 사람으로 들어간다), env <이름> <값>, {code:<아이디>} (그 사람의 복구 코드)
 //   had <게임> <계정> <버전> (그 계정으로 하던 게임이 이미 설치되어 있다. old = 게임에서만 쓰던 손님 계정, none = 로그인하지 않고 단계 모드만 한 사람. 끝에 id 를 붙이면 게임에서 SHADOW 아이디로 로그인해 둔 것, 또 aside 를 붙이면 아이디가 없던 때 남긴 것까지 있다), shop <slow=초당 바이트> <pak=크기> <spoil=망가뜨려 줄 파일> (저만의 가게)
-//   --- (껐다가 그대로 다시 켠다), elsewhere <아이디> <새 비밀번호> (그 사이 다른 컴퓨터에서 비밀번호를 바꾼다)
+//   start <말> (그 말을 붙여 켠다. /open soul 은 게임을 직접 켰을 때), --- (껐다가 그대로 다시 켠다), elsewhere <아이디> <새 비밀번호> (그 사이 다른 컴퓨터에서 비밀번호를 바꾼다)
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
@@ -80,7 +80,7 @@ if (process.argv[1]?.endsWith('lab.mjs')) {
   fs.mkdirSync(dir, { recursive: true });
   const cloud = await startFake(), names = await startNames(), port = +new URL(cloud.cloud.hosts.auth).port;
   const goods = path.join(dir, 'shop'), store = await shop(goods, { slow: Number(process.env.SLOW) || 0 });
-  const fake = path.join(OUT, 'fake-game.exe'), exe = fs.existsSync(fake) ? fs.readFileSync(fake) : Buffer.from('MZ');
+  const fake = process.env.FAKE || path.join(OUT, 'fake-game.exe'), exe = fs.existsSync(fake) ? fs.readFileSync(fake) : Buffer.from('MZ');
   stock(goods, store.at, 'soul', '2.4.0', ['균열의 몬스터 넷을 새로 만들었습니다.', '홈 화면에서 캐릭터를 더 크게 볼 수 있습니다.', '한타에서 프레임이 떨어지던 문제를 고쳤습니다.'], { 'Soul of Shadows.exe': exe, 'game.pak': randomBytes(Number(process.env.PAK) || 3e6) });
   if (process.env.SHADOWS) stock(goods, store.at, 'shadows', process.env.SHADOWS, ['브라우저 없이 켜지는 윈도우판이 나왔습니다.', '구슬을 끼울 때의 소리를 다시 만들었습니다.'], { 'SHADOWS.exe': exe, 'game.pak': randomBytes(2e6) });
   const who = await people(cloud.cloud.hosts.auth, cloud.docs), C = await cloudOf(cloud.cloud.hosts.auth);
@@ -118,10 +118,13 @@ if (process.argv[1]?.endsWith('lab.mjs')) {
     for (const [i, part] of phases.entries()) {
       const else_ = part.findIndex((l) => l.startsWith('elsewhere '));
       if (else_ >= 0) { const [, id, word] = part.splice(else_, 1)[0].split(' '); await C.reset(who[id].code, word, false); }
-      const r = await play(part, dir, { size, sec: 75, env, name });
+      const begin = part.findIndex((l) => l.startsWith('start ')), args = begin >= 0 ? part.splice(begin, 1)[0].slice(6).split(' ') : [];
+      const r = await play(part, dir, { size, sec: 75, env, name, args });
       out += `${i ? '-- 다시 켬\n' : ''}${r.log}${r.err ? `---- 말썽\n${r.err.slice(0, 4000)}` : ''}끝난 값 ${r.code}\n`;
     }
-    for (const [g, [title]] of Object.entries(GAME)) { // 게임에 적힌 계정
+    for (const [g, [title, reg]] of Object.entries(GAME)) { // 윈도우에 적힌 버전, 게임에 적힌 계정
+      const v = /DisplayVersion\s+REG_SZ\s+(\S+)/.exec(spawnSync('reg', ['query', `${key}\\${reg}`, '/v', 'DisplayVersion'], { encoding: 'utf8' }).stdout || '')?.[1];
+      if (v) out += `${title} 등록된 버전 ${v}\n`;
       const d = path.join(home, 'Programs', title, 'data');
       if (fs.existsSync(d)) for (const f of fs.readdirSync(d)) { const j = JSON.parse(fs.readFileSync(path.join(d, f), 'utf8')), a = g === 'soul' ? j.account : JSON.parse(j['shadows-account'] || '{}'), id = a?.uid ? Object.keys(who).find((k) => who[k].uid === a.uid && who[k].code === a.code) : '(계정 없음)'; out += `${title} ${f.replace(a?.uid?.slice(0, 12), '<uid>')}: ${id || '(새 계정)'} [${Object.keys(j)}]${a?.id ? ` 아이디 ${a.id}${a.login ? ', 로그인 표 있음' : ''}` : ''}\n`; }
     }

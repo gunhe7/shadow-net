@@ -175,6 +175,7 @@ static void step(double now) {
     else if (op == "size") { int w = 0, h = 0; sscanf(a.c_str(), "%dx%d", &w, &h), SetWindowPos(Window::hwnd, nullptr, 0, 0, w, h, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE); }
     else if (op == "dpi") _putenv_s("SHADOWNET_DPI", a.c_str()); // 화면 배율을 흉내 낸다. 다음에 창의 크기를 바꿀 때부터
     else if (op == "slow") { double sec = 0; sscanf(a.c_str(), "%lf %lf", &sec, &slowAt), slowTo = now + sec * 1000, slowWas = 0; } // 오래 걸린 장면
+    else if (op == "asked") PostMessageW(Window::hwnd, WM_APP + 2, (WPARAM)atoi(a.c_str()), 0); // asked <몇째>: 켜져 있는데 게임을 직접 켰을 때. 두 번째로 켜진 앱이 보내는 것과 같다
     else if (op == "leave") App::quit();
     else if (op == "quit") { Web::Store::save(), say("끝\n"); ExitProcess(0); }
     else say("모르는 말: %s\n", op.c_str());

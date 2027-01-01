@@ -1,0 +1,32 @@
+// 게임을 직접 켜면 그 게임의 쪽으로 열린다. 적힐 차례: SHADOWS, Soul of Shadows, SHADOWS, 그대로(0), 그대로(9) / 다시 켜서 Soul of Shadows, 모르는 게임이면 있던 쪽, 그냥 켜도 있던 쪽
+start /open shadows
+as hong_1
+had soul hong_1 2.6.0 id
+had shadows hong_1 1.1.0 id
+text .nav [aria-current="true"]
+asked 2
+wait 1
+text .nav [aria-current="true"]
+asked 1
+wait 1
+text .nav [aria-current="true"]
+asked 0
+wait 1
+text .nav [aria-current="true"]
+asked 9
+wait 1
+text .nav [aria-current="true"]
+---
+start /open soul
+until .home .side .pal
+wait 1
+text .nav [aria-current="true"]
+---
+start /open nothing
+until .home .side .pal
+wait 1
+text .nav [aria-current="true"]
+---
+until .home .side .pal
+wait 1
+text .nav [aria-current="true"]

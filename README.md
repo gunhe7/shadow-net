@@ -14,7 +14,7 @@ SHADOW의 게임을 한곳에서 설치하고, 새 버전으로 바꾸고, 켜�
 | 폴더 | 하는 일 |
 |---|---|
 | `src/` | 화면과 동작. `cloud.js`가 계정과 친구, `game.js`가 게임의 설치와 실행 |
-| `native/src/app/` | 창, 트레이, 게임의 설치·업데이트·실행(`games.cpp`), 앱의 설치(`setup.cpp`) |
+| `native/src/app/` | 창, 트레이, 게임의 설치·업데이트·실행(`games.cpp`), 앱의 설치(`setup.cpp`). 게임을 직접 켜면 게임이 이 앱을 `/open <게임>`으로 켜서 그 게임의 쪽이 열립니다 |
 | `native/src/net/` | 통신과 앱의 업데이트(`care.cpp`) |
 | `native/src/ui/`, `host/`, `js/` | 작은 HTML·CSS 엔진과 자바스크립트의 기본 함수 |
 | `native/test/` | 시험. 이 컴퓨터 안의 가짜 서버로만 한다 |
@@ -27,13 +27,15 @@ SHADOW의 게임을 한곳에서 설치하고, 새 버전으로 바꾸고, 켜�
 
 ## 만들기와 시험
 
-Zig와 Node가 있어야 합니다.
+Zig와 Node가 있어야 하고, 꾸러미를 구울 때는 글꼴(`@fontsource/nanum-myeongjo`)과 크롬도 있어야 합니다.
 
 ```
 node native/tools/build.mjs play      시험용 (끝에 play.exe)
 node native/test/account.mjs          계정, 가짜 서버
-node native/test/setup.mjs            앱 설치, 따로 둔 폴더에서만
-node native/test/update.mjs           앱 업데이트
+node native/test/one.mjs                        켜지는 중이나 끝나는 중에 또 켜기
+node native/test/setup.mjs <결과 폴더>          앱 설치, 따로 둔 폴더에서만 (먼저 release.mjs)
+node native/test/update.mjs <결과 폴더>         앱 업데이트
+node native/test/lab.mjs <결과 폴더> 1440x880 native/test/scenes/open.txt native/test/scenes/door.txt    게임을 직접 켰을 때 열리는 쪽
 node native/tools/release.mjs         내보낼 파일
 ```
 

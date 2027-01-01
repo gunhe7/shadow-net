@@ -40,6 +40,8 @@ const WIN = { set: () => home && Prefs.openSettings({ renamed: Social.announce, 
 $('.win', top).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) WIN[b.dataset.w](); });
 addEventListener('shut', shut);
 addEventListener('trayplay', () => { const id = App.picked(); if (!home) return App.reveal(); if (id) { turn(id); Game.play(id); } }); // 로그인하지 않았으면 그 화면을 보여 준다
+/** 게임을 직접 켜면 게임 대신 이 앱이 그 게임의 쪽으로 열린다 */
+addEventListener('turnpage', () => { const id = App.picked(); if (home) turn(id); else localStorage.setItem('net-page', id); });
 addEventListener('winsize', () => top.classList.toggle('large', App.large()));
 
 // -- 이 앱의 새 버전: 조용히 받아 두고, 다시 켤 때 바뀐다 -------------
@@ -77,7 +79,7 @@ function enter() {
   Game.openGames(home, () => Social.announce(), (on) => top.classList.toggle('deep', on));
   Social.openSocial(home);
   const last = localStorage.getItem('net-page');
-  turn(Game.GAMES.some((g) => g.id === last) ? last : Game.GAMES[1].id);
+  turn(Game.GAMES.some((g) => g.id === last) ? last : Game.first());
 }
 function leave(said = '') {
   if (!home) return;
@@ -89,6 +91,7 @@ function leave(said = '') {
   gate(said);
 }
 Cloud.whenGone(() => leave('비밀번호가 바뀌어 로그인이 풀렸습니다. 새 비밀번호로 로그인하세요.'));
+if (App.picked()) localStorage.setItem('net-page', App.picked()); // 게임을 직접 켜서 열렸다
 if (globalThis.nativeSetup) {
   document.body.classList.add('out', 'setup');
   openSetup(app);

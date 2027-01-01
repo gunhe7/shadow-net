@@ -21,7 +21,7 @@ export function png(raw) {
 /** store 로 시작하는 줄들을 모은다 */
 export const stored = (lines) => Object.fromEntries(lines.filter((l) => l.startsWith('store ')).map((l) => l.match(/^store (\S+) (.*)$/).slice(1)));
 /** lines 를 시키고 { log, err, code } 를 준다. 찍은 것은 dir 에 이름.png 로 남는다 */
-export async function play(lines, dir, { size = '1920x1080', sec = 60, env = {}, name = 'run' } = {}) {
+export async function play(lines, dir, { size = '1920x1080', sec = 60, env = {}, name = 'run', args = [] } = {}) {
   fs.mkdirSync(dir, { recursive: true });
   const shots = [];
   const kept = stored(lines), text = lines.filter((l) => !l.startsWith('store ')).map((l) => l.replace(/^((?:keep|fill) .* \| )(\S+)$/, (_, q, n) => q + path.join(dir, n + '.word'))).map((l) => l.replace(/^(shot|pages|wav) (\S+)$/, (_, op, n) => { if (op === 'shot') shots.push(n); return `${op} ${path.join(dir, n)}${op === 'wav' ? '.wav' : ''}`; }));
@@ -32,7 +32,7 @@ export async function play(lines, dir, { size = '1920x1080', sec = 60, env = {},
   const home = env.SHADOWNET_HOME || path.join(dir, `${name}-home`);
   if (!env.SHADOWNET_HOME) fs.rmSync(home, { recursive: true, force: true });
   for (const d of ['links/menu', 'links/desk']) fs.mkdirSync(path.join(home, d), { recursive: true });
-  const p = spawn(path.join(OUT, 'play.exe'), [], { env: { ...process.env, SHADOWNET_TEST: '1', SHADOWNET_DRIVE: file, SHADOWNET_LOG: log, SHADOWNET_SIZE: size, SHADOWNET_DATA: data, SHADOWNET_HOME: home, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const p = spawn(path.join(OUT, 'play.exe'), args, { env: { ...process.env, SHADOWNET_TEST: '1', SHADOWNET_DRIVE: file, SHADOWNET_LOG: log, SHADOWNET_SIZE: size, SHADOWNET_DATA: data, SHADOWNET_HOME: home, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
   let err = '';
   p.stderr.setEncoding('utf8'), p.stdout.setEncoding('utf8');
   p.stderr.on('data', (b) => (err += b)), p.stdout.on('data', (b) => (err += b));

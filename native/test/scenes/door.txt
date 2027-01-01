@@ -1,0 +1,15 @@
+// 로그인하기 전에 게임을 직접 켰다. 로그인하고 나면 그 게임의 쪽이 열린다. 적힐 것: .gate 1, SHADOWS
+had soul hong_1 2.6.0 id
+had shadows hong_1 1.1.0 id
+until .gate .act
+asked 1
+wait 1
+count .gate
+click input[name="id"]
+type hong_1
+click input[name="word"]
+type password-1
+click .gate .act
+until .home .side .pal
+wait 1
+text .nav [aria-current="true"]

@@ -1,0 +1,18 @@
+// SHADOWS 의 게임 관리를 열어 둔 채 Soul of Shadows 를 직접 켰다. 상자를 닫고 Enter 를 눌러도 보이지 않는 SHADOWS 의 단추가 눌리지 않는다. 적힐 차례: 1, Soul of Shadows, 0, 0
+start /open shadows
+as hong_1
+had soul hong_1 2.6.0 id
+had shadows hong_1 1.1.0 id
+until .page.on [data-do="manage"]
+click .page.on [data-do="manage"]
+wait 0.6
+count .box
+asked 2
+wait 0.6
+text .nav [aria-current="true"]
+tap Escape
+wait 0.5
+count .box
+tap Enter
+wait 0.6
+count .box

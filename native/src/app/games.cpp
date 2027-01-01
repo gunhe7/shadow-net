@@ -33,7 +33,7 @@ Here look(const Game &g) {
   while (!dir.empty() && dir.back() == L'\\') dir.pop_back();
   if (dir.size() < 4 || !ours(dir) || !Disk::exists(dir + L"\\" + g.exe)) return h;
   h.installed = true, h.dir = dir, h.version = Disk::version(dir + L"\\" + g.exe);
-  if (h.version.empty()) h.version = Disk::narrow(Disk::value(keyOf(g), L"DisplayVersion"));
+  if (h.version.empty()) h.version = Disk::narrow(Disk::value(keyOf(g), L"DisplayVersion")); else Disk::label(keyOf(g), h.version);
   return h;
 }
 bool running(const Game &g) {

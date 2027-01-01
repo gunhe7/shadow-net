@@ -15,9 +15,11 @@ void wipe(const wstring &dir);
 bool put(const wstring &from, const wstring &to);
 bool same(const wstring &a, const wstring &b); // 대소문자를 가리지 않는다
 string version(const wstring &exe);            // 프로그램에 적힌 버전 "1.2.3"
-bool start(const wstring &exe, const wstring &dir);
+bool start(const wstring &exe, const wstring &dir, const wstring &more = L"");
 /** 등록(HKCU)에 적힌 글 */
 wstring value(const wstring &key, const wchar_t *name);
+/** 윈도우의 '설치된 앱'에 적힌 버전이 다르면 맞춘다. 프로그램이 스스로 새 버전으로 바뀌면 옛것이 적힌 채로 있다 */
+void label(const wstring &key, const string &version);
 /** 시작 메뉴와 (desk 면) 바탕화면에 바로 가기를 만든다. 이름이 같은 다른 것의 바로 가기는 덮어쓰지 않는다 */
 void link(const wstring &exe, const wstring &title, bool desk);
 /** exe 를 여는 바로 가기만 지운다 */

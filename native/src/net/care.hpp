@@ -13,9 +13,11 @@ Later<std::optional<News>> ask(std::wstring folder);
 /** 새 버전을 받아 둔다. 도중에 그만두었거나 받지 못했으면 false */
 Later<bool> take(std::wstring folder, News news, std::shared_ptr<Web::Flow> flow);
 /** 받아 둔 새 버전이 있으면 바꿔 끼우고 새 프로그램을 켠다. true 면 이 프로그램은 바로 끝나야 한다 */
-bool swap(const std::wstring &folder, void *one);
-/** 이 폴더의 프로그램을 켠다. one = 하나만 켜지게 쥐고 있던 것 */
-bool start(const std::wstring &folder, void *one);
+bool swap(const std::wstring &folder, void *one, const std::wstring &said = L"");
+/** 이 폴더의 프로그램을 켠다. one = 하나만 켜지게 쥐고 있던 것, said = 켜질 때 받은 말(새것에 그대로 넘긴다) */
+bool start(const std::wstring &folder, void *one, const std::wstring &said = L"");
+/** 스스로 새 버전으로 바뀐 뒤, 윈도우의 '설치된 앱'에 적힌 버전을 맞춘다 */
+void label(const std::wstring &folder);
 /** 시험할 때: 진짜 주소 대신 볼 곳 */
 void trial(const string &site);
 /** 윈도우를 켤 때 함께 켜는지, 그렇게 할지 */

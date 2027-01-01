@@ -429,7 +429,7 @@ bool keyed(bool down, const string &code, bool repeat, bool shift, bool ctrl, bo
   }
   El *f = doc.focus;
   if (!f) return true;
-  if (f->tag != "input") { if (!repeat && (code == "Enter" || code == "Space")) { Event c = event("click"); fire(f, c); } return true; }
+  if (f->tag != "input") { if (!repeat && f->l().visible && (code == "Enter" || code == "Space")) { Event c = event("click"); fire(f, c); } return true; }
   if (f->attr("type") == "checkbox") { if (code == "Space" && !repeat) { f->checked = !f->checked, f->touch(), f->paint(); Event q = event("change"); fire(f, q); } return true; }
   if (!texty(*f)) return true;
   string &v = f->value;
