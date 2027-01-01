@@ -196,34 +196,36 @@ static V pick(const A &a) {
 // ------------------------------------------------ 계정 넘기기. 게임은 저장한 것(data\save.json)에 적힌 계정으로 켜진다
 static Json saved(const wstring &file) { const auto d = readFile(file); return Json::parse({(const char *)d.data(), d.size()}); }
 static Json accountIn(const Game &g, const Json &all) { const Json &v = all[g.store]; return g.texts ? Json::parse(v.str) : v; }
-/** 게임에 적힌 계정 {uid, code, tag, name}, 없으면 null */
+/** 게임에 적힌 계정 {uid, code, tag, name, id}, 없으면 null. id 는 그 게임에서 로그인한 SHADOW 아이디 */
 static V kept(const A &a) {
   const Game *g = of(str(a[0]));
   const Here h = g ? look(*g) : Here{};
   if (!h.installed) return nullptr;
   const Json s = saved(h.dir + L"\\data\\save.json"), c = accountIn(*g, s);
   if (c["uid"].str.empty() || c["code"].str.size() != 16) return nullptr;
-  return obj({{A_uid, V(c["uid"].str)}, {A_code, V(c["code"].str)}, {A_tag, V(c["tag"].str)}, {A_name, V(g->texts ? Json::parse(s["shadows-profile"].str)["name"].str : s["name"].str)}});
+  return obj({{A_uid, V(c["uid"].str)}, {A_code, V(c["code"].str)}, {A_tag, V(c["tag"].str)}, {A_id, V(c["id"].str)}, {A_name, V(g->texts ? Json::parse(s["shadows-profile"].str)["name"].str : s["name"].str)}});
 }
-/** hand(게임, uid, code, refresh, tag) -> 'ok' running write. 다른 계정이 적혀 있었으면 그 파일을 옆에 남겨 둔다 */
+/** hand(게임, uid, code, refresh, tag, 아이디, 그 아이디로 로그인한 표) -> 'ok' running write. 다른 계정이 적혀 있었으면 그 파일을 옆에 남겨 둔다 */
 static V hand(const A &a) {
   const Game *g = of(str(a[0]));
   const Here h = g ? look(*g) : Here{};
   if (!h.installed) return V("write");
   if (running(*g)) return V("running");
   const wstring dir = h.dir + L"\\data\\", file = dir + L"save.json", fresh = dir + L"save.json.net";
-  const string uid = str(a[1]);
+  const string uid = str(a[1]), id = str(a[5]), login = str(a[6]);
   Json all = saved(file);
   const Json was = accountIn(*g, all);
-  if (was["uid"].str == uid && was["code"].str == str(a[2])) return V("ok"); // 이미 이 계정이다
+  const bool same = was["uid"].str == uid && was["code"].str == str(a[2]);
+  if (same && was["id"].str == id && was["login"].str == login) return V("ok"); // 이미 이 계정이다
   CreateDirectoryW(dir.c_str(), nullptr);
-  if (!was["uid"].str.empty()) CopyFileW(file.c_str(), (dir + L"save-" + Disk::wide(was["uid"].str.substr(0, 12)) + L".json").c_str(), FALSE);
+  if (!same && !was["uid"].str.empty()) CopyFileW(file.c_str(), (dir + L"save-" + Disk::wide(was["uid"].str.substr(0, 12)) + L".json").c_str(), FALSE);
   if (all.kind != Json::Obj) all = Json::object();
-  Json me = Json::object();
-  me.set("uid", uid), me.set("code", str(a[2])), me.set("refresh", str(a[3])), me.set("tag", str(a[4]));
+  Json me = same ? was : Json::object(); // 같은 계정이면 로그인만 새로 적는다
+  if (!same) me.set("uid", uid), me.set("code", str(a[2])), me.set("refresh", str(a[3])), me.set("tag", str(a[4]));
+  me.set("id", id), me.set("login", login);
   all.set(g->store, g->texts ? Json(me.dump()) : me);
-  if (g->texts) std::erase_if(all.obj, [](const auto &q) { return q.first == "shadows-profile" || q.first == "shadows-result"; }); // 이름과 전적은 게임이 서버에서 다시 가져온다
-  else all.set("named", ""), all.set("log", Json::array());
+  if (!same && g->texts) std::erase_if(all.obj, [](const auto &q) { return q.first == "shadows-profile" || q.first == "shadows-result"; }); // 이름과 전적은 게임이 서버에서 다시 가져온다
+  else if (!same) all.set("named", ""), all.set("log", Json::array());
   const string s = all.dump();
   FILE *f = _wfopen(fresh.c_str(), L"wb");
   if (!f) return V("write");

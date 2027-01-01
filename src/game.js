@@ -119,13 +119,13 @@ export async function play(id) {
     const shown = k.code.replace(/(.{4})(?=.)/g, '$1-');
     const go = await ask({
       title: '게임에 다른 계정이 있습니다',
-      body: `<p>이 컴퓨터의 ${s.g.name}에는 <b>${esc(k.name || '이름 없음')}${k.tag ? `#${esc(k.tag)}` : ''}</b> 계정이 이어져 있습니다. 계속하면 <b>${esc(a.name)}#${esc(a.tag)}</b> 계정으로 바꿔서 켭니다.</p><p>바꾸기 전의 계정은 아래 복구 코드로 다시 불러올 수 있습니다.</p><button class="code" type="button" aria-label="복구 코드 복사">${esc(shown)}${Art.copy}</button>`,
+      body: `<p>이 컴퓨터의 ${s.g.name}에는 <b>${esc(k.name || '이름 없음')}${k.tag ? `#${esc(k.tag)}` : ''}</b> 계정이 이어져 있습니다. 계속하면 <b>${esc(a.name)}#${esc(a.tag)}</b> 계정으로 바꿔서 켭니다.</p>${k.id ? `<p>바꾸기 전의 계정은 아이디 <b>${esc(k.id)}</b>로 로그인하면 이어집니다.</p>` : `<p>바꾸기 전의 기록에는 아직 아이디가 없습니다. 이어 가려면 아래 복구 코드를 적어 두었다가 새 계정 만들기에서 넣으세요.</p><button class="code" type="button" aria-label="복구 코드 복사">${esc(shown)}${Art.copy}</button>`}`,
       acts: [['바꾸고 플레이', true], ['취소', null]],
-      wire: (box) => $('.code', box).addEventListener('click', () => copy(shown, '복구 코드를 복사했습니다.')),
+      wire: (box) => $('.code', box)?.addEventListener('click', () => copy(shown, '복구 코드를 복사했습니다.')),
     });
     if (!go) return;
   }
-  const how = N.hand(id, a.uid, a.code, a.refresh, a.tag);
+  const how = N.hand(id, a.uid, a.code, a.refresh, a.tag, a.id, a.login);
   if (how === 'running') { s.running = true; return drawAll(); }
   if (how !== 'ok') { s.wrong = '계정을 게임에 넘기지 못했습니다. 설치한 폴더에 쓸 수 있는지 확인해 주세요.'; return draw(s); }
   if (!N.play(id)) { s.wrong = '게임을 켜지 못했습니다. 게임 관리에서 파일을 검사해 보세요.'; return draw(s); }

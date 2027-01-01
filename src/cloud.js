@@ -100,7 +100,7 @@ async function note(s) {
 let me = null; // { id, code, name, tag, L, G }
 let onGone = () => {};
 export const whenGone = (f) => (onGone = f); // 다른 곳에서 비밀번호가 바뀌어 로그인이 풀렸을 때
-export const account = () => me && { id: me.id, uid: me.G.uid, name: me.name, tag: me.tag, code: me.code, refresh: me.G.refresh };
+export const account = () => me && { id: me.id, uid: me.G.uid, name: me.name, tag: me.tag, code: me.code, refresh: me.G.refresh, login: me.L.refresh };
 /** 네 글자씩 끊어 읽기 쉽게 */
 export const showCode = () => (me?.code || '').replace(/(.{4})(?=.)/g, '$1-');
 export const cleanCode = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -371,11 +371,11 @@ export function errorText(e) {
     case 'login': return '아이디나 비밀번호가 맞지 않습니다.';
     case 'word': return '지금 비밀번호가 맞지 않습니다.';
     case 'half': return '만들다 만 아이디입니다. 새 계정 만들기에서 같은 아이디와 비밀번호를 넣으면 이어집니다.';
-    case 'broken': return '계정에 저장된 기록을 열지 못했습니다. 비밀번호 찾기에서 복구 코드로 다시 정하세요.';
+    case 'broken': return '계정에 저장된 기록을 열지 못했습니다. 비밀번호 찾기에서 다시 정하세요.';
     case 'id': return '아이디는 영문 소문자로 시작하는 4~16자입니다. 숫자와 밑줄도 쓸 수 있습니다.';
     case 'taken': return '이미 있는 아이디입니다. 다른 아이디를 넣어 주세요.';
     case 'linked': return `이 기록은 이미 아이디 ${e.id}에 이어져 있습니다. 그 아이디로 로그인하세요.`;
-    case 'nologin': return '이 복구 코드로 만든 아이디가 없습니다. 새 계정 만들기에서 이 코드로 시작할 수 있습니다.';
+    case 'nologin': return '이 기록으로 만든 아이디가 없습니다. 새 계정 만들기에서 이 기록으로 시작할 수 있습니다.';
     case 'code': return '맞는 기록이 없습니다. 복구 코드를 다시 확인하세요.';
     case 'name': return '이름은 한글, 영문, 숫자로 1~10자입니다.';
     case 'tag': return '그 코드를 쓰는 사람이 없습니다. 숫자를 다시 확인하세요.';
