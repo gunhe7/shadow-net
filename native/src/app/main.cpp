@@ -192,6 +192,12 @@ static LRESULT zone(LPARAM l) {
   return HTCLIENT;
 }
 static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM a, LPARAM l) {
+  // 창은 게임 코드보다 먼저 보인다(run). 그래서 윈도우가 그리는 테두리와 제목 줄은 opened 를 기다리지 않고 처음부터 없앤다 (native/test/frame.ps1)
+  if (m == WM_NCCALCSIZE && !afterFrame) { // 안쪽이 창을 다 차지한다. 가장 크게 했을 때 넘치는 만큼만 들인다. a 가 0 이어도 l 의 맨 앞은 같은 RECT 다
+    if (IsZoomed(w)) { RECT &r = *(RECT *)l; const UINT d = GetDpiForWindow(w); const int e = GetSystemMetricsForDpi(SM_CXSIZEFRAME, d) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, d); r.left += e, r.right -= e, r.top += e, r.bottom -= e; }
+    return 0;
+  }
+  if (m == WM_NCACTIVATE) return DefWindowProcW(w, m, a, -1);
   if (!opened) return DefWindowProcW(w, m, a, l);
   switch (m) {
     case WM_CLOSE: tellWindow("shut"); return 0; // 트레이에 남을지 끝낼지는 설정대로 (src/main.js)
@@ -200,11 +206,6 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM a, LPARAM l) {
     case WM_DESTROY: return PostQuitMessage(0), 0;
     case WM_ERASEBKGND: return 1;
     case WM_PAINT: ValidateRect(w, nullptr), sized = true; return 0;
-    case WM_NCCALCSIZE: if (a && !afterFrame) { // 윈도우가 그리는 테두리와 제목 줄을 없앤다. 가장 크게 했을 때 넘치는 만큼만 들인다
-      if (IsZoomed(w)) { RECT &r = ((NCCALCSIZE_PARAMS *)l)->rgrc[0]; const UINT d = GetDpiForWindow(w); const int e = GetSystemMetricsForDpi(SM_CXSIZEFRAME, d) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, d); r.left += e, r.right -= e, r.top += e, r.bottom -= e; }
-      return 0;
-    } break;
-    case WM_NCACTIVATE: return DefWindowProcW(w, m, a, -1);
     case WM_NCHITTEST: if (afterFrame) break; return zone(l);
     case WM_NCMOUSEMOVE: if (!Ui::buttons()) moved.any = false, Ui::away(); break;
     case WM_SIZE: sized = true, tellWindow("winsize"); return 0;

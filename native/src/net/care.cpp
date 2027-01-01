@@ -11,7 +11,7 @@
 namespace Care {
 using std::wstring;
 using namespace Disk;
-const char *VERSION = "1.1.0"; // 내보낼 때마다 올린다 (native/tools/app/build.ps1 이 여기서 읽는다)
+const char *VERSION = "1.1.1"; // 내보낼 때마다 올린다 (native/tools/app/build.ps1 이 여기서 읽는다)
 constexpr const wchar_t *TITLE = L"SHADOW.net", *EXE = L"SHADOW.net.exe", *PAK = L"shadow.pak", *KEY = L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\SHADOW.net", *RUN = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 
 // ------------------------------------------------ 새 버전. 목록(app.json)의 버전이 높으면 화면에 알린다. 누르면 바뀐 파일만 next 폴더에 받고, 프로그램을 끝내며 바꿔 끼운 다음 새것을 켠다

@@ -37,7 +37,7 @@ function deed(s) {
   if (h.installed) return { k: 'play', html: act('플레이', Art.play, 'data-do="play"') + manage, fine: `버전 ${h.version}` };
   if (!n || s.asking) return { k: 'wait', html: act('확인하는 중', Art.down, 'disabled'), fine: '' };
   if (n.state === 'offline') return { k: 'off', html: act('다시 확인', '', 'data-do="check"'), fine: '인터넷에 연결되면 설치할 수 있습니다.' };
-  if (n.state !== 'ok') return { k: 'none', html: act('브라우저에서 플레이', Art.play, 'data-do="site"'), fine: '설치해서 하는 윈도우판을 준비하고 있습니다.' };
+  if (n.state !== 'ok') return { k: 'none', html: act('다시 확인', '', 'data-do="check"'), fine: '게임의 정보를 읽지 못했습니다. 잠시 뒤 다시 확인해 주세요.' };
   return { k: 'get', html: act('설치', Art.down, 'data-do="install"'), fine: `버전 ${n.version}, ${bytes(n.size)}` };
 }
 function draw(s) {
@@ -73,10 +73,10 @@ export async function check(id, loud = false) {
   s.asking = true, s.wrong = '', draw(s);
   const n = await N.news(id);
   s.asking = false;
-  if (n.state !== 'offline' || s.news?.state !== 'ok') s.news = n; // 끊겼을 때는 아까 본 것을 그대로 둔다
+  if (n.state === 'ok' || s.news?.state !== 'ok') s.news = n; // 읽지 못했을 때는 아까 본 것을 그대로 둔다
   s.here = N.look(id);
   drawAll();
-  if (loud) say(n.state === 'offline' ? '서버에 연결하지 못했습니다.' : stale(s) ? `새 버전 ${n.version}이 있습니다.` : '최신 버전입니다.', n.state === 'offline');
+  if (loud) say(n.state === 'offline' ? '서버에 연결하지 못했습니다.' : n.state !== 'ok' ? '게임의 정보를 읽지 못했습니다.' : stale(s) ? `새 버전 ${n.version}이 있습니다.` : '최신 버전입니다.', n.state !== 'ok');
 }
 async function take(id, dir, desk) {
   const s = state.get(id), first = !s.here.installed;
@@ -171,7 +171,7 @@ async function manage(s) {
   }
 }
 const DO = {
-  play: (s) => play(s.g.id), install, manage, check: (s) => check(s.g.id), site: (s) => App.link(N.site(s.g.id)),
+  play: (s) => play(s.g.id), install, manage, check: (s) => check(s.g.id),
   update: (s) => take(s.g.id, s.here.dir, false),
   halt: (s) => { s.flow.stopping = true; N.halt(s.g.id); draw(s); },
 };

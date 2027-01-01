@@ -33,6 +33,7 @@ Zig와 Node, 그리고 자바스크립트를 읽는 데 쓰는 `rollup`이 있�
 node native/tools/build.mjs play      시험용 (끝에 play.exe)
 node native/test/account.mjs          계정, 가짜 서버
 node native/test/one.mjs                        켜지는 중이나 끝나는 중에 또 켜기
+powershell -ExecutionPolicy Bypass -File native/test/frame.ps1 <결과 폴더>    진짜로 켰을 때 창의 테두리 (먼저 release.mjs)
 node native/test/setup.mjs <결과 폴더>          앱 설치, 따로 둔 폴더에서만 (먼저 release.mjs)
 node native/test/update.mjs <결과 폴더>         앱 업데이트
 node native/test/lab.mjs <결과 폴더> 1440x880 native/test/scenes/open.txt native/test/scenes/door.txt    게임을 직접 켰을 때 열리는 쪽

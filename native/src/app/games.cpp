@@ -47,7 +47,7 @@ struct Item { wstring to; string url, hash; int64_t size = 0; };
 struct News { string version; vector<string> notes; vector<Item> files; };
 static std::map<string, News> known;
 static void answer(const Keep &done, const V &v) { settle(static_cast<Promise *>(done.get().c()), v), Web::flush(); }
-/** {state: 'ok' | 'none'(아직 나오지 않음) | 'offline', version, notes, size} */
+/** {state: 'ok' | 'none'(목록이 없거나 읽을 수 없음) | 'offline', version, notes, size} */
 static Later<void> ask(const Game *g, Keep done) {
   int status = 0;
   string body;
@@ -294,7 +294,6 @@ void openGames() {
     {A_flow, fn([](const A &a) -> V { const auto j = jobs.find(str(a[0])); return j == jobs.end() ? V(nullptr) : obj({{A_stage, V((int)j->second->stage)}, {A_got, V((double)j->second->flow.got)}, {A_all, V((double)j->second->all)}}); })}, // 0 살펴봄 1 받음 2 놓음
     {A_halt, fn([](const A &a) -> V { if (const auto j = jobs.find(str(a[0])); j != jobs.end()) j->second->flow.stop = true; return V(); })},
     {A_reveal, fn([game](const A &a) -> V { const Game *g = game(a); if (const Here h = look(*g); h.installed && !Web::sealed) ShellExecuteW(nullptr, L"open", h.dir.c_str(), nullptr, nullptr, SW_SHOWNORMAL); return V(); })},
-    {A_site, fn([game](const A &a) -> V { const Game *g = game(a); return V(g->site); })},
   }));
 }
 } // namespace App
