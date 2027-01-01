@@ -1,0 +1,22 @@
+{
+  "version": "1.0.0",
+  "setup": 11072304,
+  "notes": [
+    "SHADOW의 게임을 한곳에서 설치하고 플레이합니다.",
+    "계정 하나로 두 게임의 기록과 친구가 이어집니다."
+  ],
+  "files": [
+    {
+      "name": "SHADOW.net.exe",
+      "url": "https://github.com/gunhe7/shadow-net/releases/download/v1.0.0/SHADOW.net.exe",
+      "size": 3046912,
+      "sha256": "9d43e4805c15c7d89194519ee640d188722fe5c38e23769f2430e688a2ebe040"
+    },
+    {
+      "name": "shadow.pak",
+      "url": "https://github.com/gunhe7/shadow-net/releases/download/v1.0.0/shadow.pak",
+      "size": 8025304,
+      "sha256": "df668dae6cd7081645468530b3af8de00ad05e5623505f5de70fc9bbde824d42"
+    }
+  ]
+}
