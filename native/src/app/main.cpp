@@ -511,10 +511,12 @@ static LONG WINAPI fell(EXCEPTION_POINTERS *p) {
   ExitProcess(3);
 }
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR line, int) {
-  if (int code = 0; line && *line && !afterFrame) { CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED); if (Setup::silent(line, code)) return code; if (Care::remove(line)) return 0; }
+  wstring said = line ? line : L"";
+  while (!said.empty() && said.back() == L' ') said.pop_back(); // 어떤 프로그램은 끝에 빈칸을 붙여 켠다
+  if (int code = 0; !said.empty() && !afterFrame) { CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED); if (Setup::silent(said, code)) return code; if (Care::remove(said)) return 0; }
   setup = Setup::here();
   const HANDLE one = afterFrame ? nullptr : CreateMutexW(nullptr, TRUE, setup ? L"SHADOW.net.Setup" : L"SHADOW.net.App");
-  quiet = line && wcscmp(line, L"/quiet") == 0; // 윈도우와 함께 켜질 때: 창을 띄우지 않고 트레이에 있는다
+  quiet = said == L"/quiet"; // 윈도우와 함께 켜질 때: 창을 띄우지 않고 트레이에 있는다
   if (one && GetLastError() == ERROR_ALREADY_EXISTS) { // 이미 켜져 있으면 그 창을 앞으로 가져온다
     if (HWND w = quiet ? nullptr : FindWindowW(L"SHADOW.net.Window", setup ? SETUP : TITLE)) { DWORD id = 0; GetWindowThreadProcessId(w, &id), AllowSetForegroundWindow(id), PostMessageW(w, SHOW, 0, 0); }
     return 0;
