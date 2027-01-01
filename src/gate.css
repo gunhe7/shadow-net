@@ -1,0 +1,53 @@
+/* 들어오는 화면. 빛이 움직이는 벌판 위, 오른쪽 어둠 속에 양식이 선다 */
+.gate { position: absolute; inset: 0; overflow: hidden; background: #040308; animation: come .5s; }
+.gate.bye { opacity: 0; transition: opacity .5s; }
+.sight { position: absolute; inset: 0; background: #040308; }
+.sight canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dusk { position: absolute; inset: 0; background: linear-gradient(90deg, transparent calc(100% - 690px), rgb(6 5 10 / .6) calc(100% - 450px), rgb(6 5 10 / .9) calc(100% - 230px), rgb(6 5 10 / .96)), linear-gradient(transparent 62%, rgb(7 6 11 / .6) 88%, #07060b); }
+.post { position: absolute; top: 0; right: 0; bottom: 0; width: 430px; padding: 76px 62px 40px 18px; display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; }
+.seal { position: absolute; top: 92px; left: 18px; display: flex; align-items: center; gap: 13px; }
+.seal .mark { width: 23px; height: 38px; color: #fff6e4; }
+.seal .word { width: 172px; height: 31px; color: var(--bone); }
+.seal .dot { fill: #e2bd80; }
+.slot { margin: auto 0; }
+.form { display: flex; flex-direction: column; margin: auto 0; animation: rise .55s var(--ease); }
+.post:has(.long) .seal { display: none; }
+.form h1 { margin-bottom: 26px; font-size: 32px; line-height: 1.3; }
+.form h1 em { margin-left: 2px; font-size: 20px; font-style: normal; font-weight: 400; color: var(--dust); }
+.form .tell { margin: -12px 0 24px; font-size: 15.5px; line-height: 1.8; color: #c9c1d3; }
+.form .field + .field { margin-top: 22px; }
+.form .tick { margin-top: 24px; align-self: flex-start; }
+.form .wrong { margin: 16px 0 14px; }
+.form .act { align-self: stretch; }
+.form .foot { display: flex; justify-content: space-between; margin-top: 18px; padding-right: 12px; }
+.form .foot .way { font-size: 15px; color: #cfc7d8; }
+.form .spot { padding: 0; }
+.form .spot b { font-size: 16px; }
+.setup .seal { top: 66px; }
+.setup .form h1 { margin: 40px 0 24px; font-size: 27px; line-height: 1.45; }
+.form.long h1 { margin-bottom: 18px; font-size: 29px; }
+.form.long .field + .field { margin-top: 20px; }
+.form.long .field small { position: absolute; top: 0; right: 0; margin: 0; }
+
+/* 시작할 기록 고르기 */
+.picks { margin-top: 22px; }
+.pick { position: relative; display: grid; grid-template-columns: 26px 1fr; align-items: baseline; width: 100%; padding: 10px 0 11px; text-align: left; border-top: 1px solid var(--rule); }
+.pick:last-child { border-bottom: 1px solid var(--rule); }
+.pick i { width: 9px; height: 9px; margin-left: 3px; align-self: center; background: linear-gradient(#9a91a7 50%, #5d5569 50%); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); transition: transform .35s var(--ease); }
+.pick b { font-size: 16.5px; line-height: 1.5; color: #d8d1dd; transition: color .25s; }
+.pick b em { font-style: normal; font-weight: 400; color: var(--dust); }
+.pick small { grid-column: 2; font-size: 13.5px; line-height: 1.5; color: var(--dust); }
+.pick:hover b, .pick[aria-checked="true"] b { color: #fff; }
+.pick[aria-checked="true"] i { background: linear-gradient(#fffaf0 50%, #b5a895 50%); transform: scale(1.5); }
+.extra { height: 0; overflow: hidden; visibility: hidden; }
+.extra.on { height: auto; overflow: visible; visibility: visible; padding-top: 18px; animation: rise .4s var(--ease); }
+
+/* 복구 코드 */
+.code { position: relative; display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; padding: 17px 0 16px; font-size: 20px; font-weight: 800; letter-spacing: .05em; color: #fff; background: linear-gradient(90deg, transparent, rgb(236 230 218 / .09) 22%, rgb(236 230 218 / .09) 78%, transparent); transition: background .3s; }
+.code::before, .code::after { content: ''; position: absolute; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, rgb(236 230 218 / .42) 30%, rgb(236 230 218 / .42) 70%, transparent); }
+.code::before { top: 0; }
+.code::after { bottom: 0; }
+.code svg { width: 19px; height: 19px; color: var(--dust); transition: color .25s; }
+.code:hover svg { color: #fff; }
+.code:active { color: #e9c384; }
+@media (max-height: 760px) { .seal { top: 54px; } .post:has(.long) { padding: 44px 62px 18px 18px; } .form.long h1 { margin-bottom: 12px; font-size: 25px; } .form.long .field + .field { margin-top: 13px; } .form.long .wrong { margin: 9px 0 10px; } .form.long .foot { margin-top: 8px; } .picks { margin-top: 14px; } .extra.on { padding-top: 12px; } .pick { padding: 6px 0 7px; } }
